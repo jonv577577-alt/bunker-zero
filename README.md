@@ -1,4 +1,4 @@
-# BUNKER ZERO · 006 · Nordwald
+# BUNKER ZERO · 007 · Nordwald
 
 Isometrischer Solo-Prototyp. Die Dateien im Hauptverzeichnis sind direkt als statische Website nutzbar. Kein Build, kein Konto im Spiel und keine externen Pakete nötig.
 
@@ -21,11 +21,21 @@ Die erste Installation des Offline-Caches benötigt eine HTTPS-Verbindung oder l
 
 ## Entwicklungsstand
 
-006 baut auf dem verfügbaren Quellstand 003 auf. Die protokollierten Korrekturen von 004 und 005 wurden neu implementiert. Die beiden Zwischenarchive standen für einen direkten Vergleich nicht zur Verfügung.
+007 baut auf dem verfügbaren Quellstand 003 auf. Die protokollierten Korrekturen von 004 und 005 wurden neu implementiert. Die beiden Zwischenarchive standen für einen direkten Vergleich nicht zur Verfügung.
 
 Mit Node.js im Projektordner ausführen
 
     node legacy-test.js
     node --test test.js
 
-Neun ursprüngliche Prüfungen und 19 neue Tests bestanden. Die neuen Tests umfassen 30 Karten, Sichtlinien, Bewegung, Schaden, Steuerung, Speichern, Überlauf und Offline-Abrufe. DOM, Canvas, Touch-Ereignisse und Service Worker sind in den entsprechenden Tests simuliert. Darstellung, Bildrate, Offline-Neustart und Installation in Safari auf einem echten iPhone sowie die Veröffentlichung auf GitHub Pages sind noch ungeprüft. Kein Mehrspielerbetrieb.
+Neun ursprüngliche Prüfungen und 21 Tests bestanden. Die neuen Tests umfassen 30 Karten, Sichtlinien, Bewegung, Schaden, Steuerung, Speichern, Überlauf und Offline-Abrufe. DOM, Canvas, Touch-Ereignisse und Service Worker sind in den entsprechenden Tests simuliert. Darstellung, Bildrate, Offline-Neustart und Installation in Safari auf einem echten iPhone sowie die Veröffentlichung auf GitHub Pages sind noch ungeprüft. Kein Mehrspielerbetrieb.
+
+## Grafik in Version 007
+
+Die 3D-Modelle werden in Blender 4.3.2 mit Cycles gerendert. Für den mobilen Browser nutzt das Spiel vier kompakte WebP-Dateien. Spielfigur und Gegner haben jeweils acht Blickrichtungen, einen Ruhemodus, acht Laufphasen und einen Angriff. Der Laufzyklus richtet sich nach dem zurückgelegten Weg. Der Boden zeigt kurzzeitig Fußspuren. Die vorherigen Vektorgrafiken springen ein, falls ein Bild fehlt.
+
+Mit Blender 4.3 und ImageMagick 7 im Suchpfad erzeugt der folgende Befehl die Grafiken aus den Modell- und Animationsdaten erneut.
+
+    bash art/build.sh
+
+Die vier WebP-Dateien im Hauptverzeichnis werden dabei ersetzt. Zwischenbilder landen lokal unter build/. Der Browser braucht keine Blender-Installation. Die Vorschau der Spielwelt wurde über eine simulierte Joystick-Route in einem Canvas außerhalb des Browsers geprüft. Echte iPhone-Bildrate, Safari-Installation und Touch-Bedienung bleiben offen.

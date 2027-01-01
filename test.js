@@ -32,7 +32,7 @@ test('map edge',()=>{let p={...actor};b.move(p,-3,-4,[]);a.ok(p.x>=.5&&p.y>=.5)}
 function game(){
  const el={},events={},db=storage();
  const gradient={addColorStop(){}};
- const ctx=new Proxy({createRadialGradient(){return gradient}},{get:(obj,k)=>obj[k]??((...args)=>{for(const n of args)if(typeof n==='number')a.ok(Number.isFinite(n))})});
+ const ctx=new Proxy({createLinearGradient(){return gradient},createRadialGradient(){return gradient}},{get:(obj,k)=>obj[k]??((...args)=>{for(const n of args)if(typeof n==='number')a.ok(Number.isFinite(n))})});
  const win={BZ:b,localStorage:db,innerWidth:896,innerHeight:414,devicePixelRatio:2,navigator:{},requestAnimationFrame(){},addEventListener(k,f){events[k]=f}};
  const doc=win.document={getElementById:k=>el[k],querySelector:()=>({getContext:()=>ctx}),addEventListener:win.addEventListener};
  for(const [,id] of read('index.html').matchAll(/id="([^"]+)"/g))el[id]={classList:{add(){},remove(){}},style:{},textContent:'',addEventListener(k,f){this['on'+k]=f},getBoundingClientRect(){return {width:100,height:100,left:0,top:0}},setPointerCapture(){}};
@@ -76,8 +76,27 @@ test('PWA cache under a project subdirectory and simulated network loss',async()
  const cache={async addAll(files){for(let f of files)cached.set(key(f),read(f==='./'?'index.html':f))},async match(r){return cached.get(key(r))}};
  vm.runInNewContext(read('sw.js'),{URL,Promise,self:{location:new URL(base),addEventListener(k,f){events[k]=f}},caches:{open:async()=>cache},fetch(){throw Error('offline')}});
  events.install({waitUntil:p=>resp=p});await resp;
- for(let path of ['','index.html','game.js','render.js','core.js','manifest.webmanifest','icon-192.png','icon-512.png','?home']){
+ for(let path of ['','index.html','game.js','render.js','core.js','manifest.webmanifest','icon-192.png','icon-512.png','scout.webp','raider.webp','station.webp','field.webp','?home']){
   events.fetch({request:{method:'GET',url:base+path,mode:path==='?home'?'navigate':'same-origin'},respondWith:p=>resp=p});
   a.equal(await resp,read(!path||path==='?home'?'index.html':path))
  }
+});
+test('Blender atlases have the required cell counts and pixel sizes',()=>{
+ for(const [file,w,h] of [['scout',1600,1280],['raider',1600,1280],['station',544,544],['field',768,512]]){
+  const buf=fs.readFileSync(__dirname+'/'+file+'.webp');
+  a.equal(buf.toString('ascii',8,16),'WEBPVP8X');
+  a.equal(buf.readUIntLE(24,3)+1,w);a.equal(buf.readUIntLE(27,3)+1,h);
+ }
+});
+test('all eight directions, stride, recoil and impact particles',()=>{
+ let cells=[],loaded=[];
+ const gradient={addColorStop(){}};
+ const ctx=new Proxy({createLinearGradient:()=>gradient,createRadialGradient:()=>gradient,drawImage(img,x,y){if(img.url==='./scout.webp')cells.push([x/160,y/160])}},{get:(o,k)=>o[k]??(()=>{})});
+ class Image{set src(v){loaded.push(v);this.url=v;this.onload()}}
+ const scene=vm.runInNewContext(read('render.js')+';drawScene',{innerWidth:896,innerHeight:414,devicePixelRatio:2,BZ:b,Image,document:{querySelector:()=>({getContext:()=>ctx})}});
+ const p={x:8,y:8},world=b.world(47);
+ for(let k=0;k<8;k++)scene({world,p,level:1,dir:Math.atan2(.5*Math.cos(k*Math.PI/4),Math.sin(k*Math.PI/4)),t:k/30});
+ a.deepEqual(cells.map(c=>c[1]),[0,1,2,3,4,5,6,7]);a.equal(loaded.length,4);
+ p.x+=.15;scene({world,p,level:1,dir:0,t:.3});a.ok(cells.at(-1)[0]>=1&&cells.at(-1)[0]<=8);
+ scene({world,p,level:1,dir:0,t:.4,beam:{x:10,y:6}});a.equal(cells.at(-1)[0],9);
 });
