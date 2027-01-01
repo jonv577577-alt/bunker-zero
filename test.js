@@ -11,7 +11,7 @@ test('reject overflow before saving',()=>{for(let k of ['metal','food','runs'])a
 test('upgrade and health bonus',()=>{a.equal(b.upgrade(zero),zero);let u=b.upgrade(b.extract(zero,loot));a.equal(u.level,2);a.equal(u.metal,1);a.equal(b.armor(2),10);a.equal(b.armor(8),60)});
 test('map and safe spawns for 30 seeds',()=>{
  for(let i=47;i<77;i++){
-  let w=b.world(i);a.ok(b.free(b.home,w.walls));a.equal(w.items.length,52);a.equal(w.enemies.length,20);
+  let w=b.world(i);a.ok(b.free(b.home,w.walls));a.equal(w.items.length,8);a.equal(w.enemies.length,20);
   for(let e of [...w.items,...w.enemies])a.ok(b.free(e,w.walls)&&!b.atHome(e))
  }
 });
@@ -29,7 +29,7 @@ test('enemy movement respects obstacles',()=>{
  let e={x:5,y:3};for(let i=0;i<90;i++){b.pursue(e,actor,wall,.06);a.ok(b.free(e,wall))}
 });
 test('map edge',()=>{let p={...actor};b.move(p,-3,-4,[]);a.ok(p.x>=.5&&p.y>=.5)});
-function game(){
+function game(autoStart=true){
  const el={},events={},db=storage();
  const gradient={addColorStop(){}};
  const ctx=new Proxy({createLinearGradient(){return gradient},createRadialGradient(){return gradient}},{get:(obj,k)=>obj[k]??((...args)=>{for(const n of args)if(typeof n==='number')a.ok(Number.isFinite(n))})});
@@ -38,7 +38,9 @@ function game(){
  for(const [,id] of read('index.html').matchAll(/id="([^"]+)"/g))el[id]={classList:{add(){},remove(){}},style:{},textContent:'',addEventListener(k,f){this['on'+k]=f},getBoundingClientRect(){return {width:100,height:100,left:0,top:0}},setPointerCapture(){}};
  win.window=win;
  const context=vm.createContext(win),run=code=>vm.runInContext(code,context);
- run(read('render.js'));run(read('game.js'));return {run,el,events,db}
+ for(const [,name] of read('index.html').matchAll(/<script src="\.\/(.*?)"/g))run(read(name));
+ if(autoStart)el.play.onclick();
+ return {run,el,events,db}
 }
 test('render commands and HUD with mocked canvas at four sizes',()=>{
  const {run,el}=game();
@@ -52,10 +54,11 @@ test('blur pauses and releases both controls',()=>{
  let {run,el,events}=game();el.stick.onpointerdown({currentTarget:el.stick,pointerId:1,clientX:82,clientY:50});el.fire.onpointerdown({currentTarget:el.fire,pointerId:2});events.blur();
  a.ok(run('paused && stickId===null && fireId===null && joy[0]===0'))
 });
-test('actual expedition, two pickups, return and save',()=>{
+test('actual expedition with chest decision, return and save',()=>{
  let {run,db}=game();
- run('for(let q of [...world.items.slice(0,2),BZ.home]){BZ.move(p,q.x-p.x,q.y-p.y,world.walls);tick(.03)}secure()');
- a.equal(b.load(db).metal,4);a.equal(run('loot.metal'),0)
+ let expected=run('world.items[0].metal+world.items[0].scrap');
+ run('Object.assign(p,{x:10.7,y:7.1});tick(.03);interact();finish("scrap");Object.assign(p,BZ.home);secure()');
+ a.equal(b.load(db).metal,expected);a.equal(run('loot.metal'),0)
 });
 test('failure preserves loot and bank',()=>{
  let {run,db}=game();db.setItem=()=>{throw Error('quota')};run('loot.metal=4;secure()');a.equal(run('loot.metal'),4);a.equal(run('s.runs'),0)
@@ -67,22 +70,24 @@ test('upgrade, heal, death and reload',()=>{
  const {run,db}=game();run('loot={metal:6,food:2};secure();upgrade();p.hp=87;heal()');a.equal(run('p.hp'),110);a.equal(b.load(db).food,0);
  run('loot.metal=4;p.hp=0;tick(.01)');a.equal(run('loot.metal'),0);a.equal(b.load(db).metal,1);a.equal(b.load(db).level,2)
 });
-test('shot cooldown, kill and drop',()=>{
- let {run}=game();run('world.enemies=[{x:9,y:8,hp:2}];fire();fire()');a.equal(run('world.enemies[0].hp'),1);run('shot=0;fire()');a.equal(run('world.items.length'),53)
+test('shot cooldown, bullet flight, kill and one pack',()=>{
+ let {run}=game();run('world.enemies=[{x:9,y:8,hp:2}];fire();fire()');a.equal(run('gun.ammo'),11);a.equal(run('world.enemies[0].hp'),2);
+ run('for(let i=0;i<13;i++)simulate(1/60)');a.equal(run('world.enemies[0].hp'),1);
+ run('fire();simulate(.05)');a.equal(run("world.items.filter(i=>i.type==='pack').length"),1)
 });
 test('PWA cache under a project subdirectory and simulated network loss',async()=>{
  let events={},cached=new Map(),base='https://example.org/bunker-zero/',resp;
  const key=url=>new URL(url.url||url,base).href;
- const cache={async addAll(files){for(let f of files)cached.set(key(f),read(f==='./'?'index.html':f))},async match(r){return cached.get(key(r))}};
- vm.runInNewContext(read('sw.js'),{URL,Promise,self:{location:new URL(base),addEventListener(k,f){events[k]=f}},caches:{open:async()=>cache},fetch(){throw Error('offline')}});
+ const cache={async addAll(files){for(let f of files)cached.set(key(f),read(key(f).slice(base.length)||'index.html'))},async match(r){return cached.get(key(r))}};
+ vm.runInNewContext(read('sw.js'),{URL,Request,Promise,self:{location:new URL(base),addEventListener(k,f){events[k]=f}},caches:{open:async()=>cache},fetch(){throw Error('offline')}});
  events.install({waitUntil:p=>resp=p});await resp;
- for(let path of ['','index.html','game.js','render.js','core.js','manifest.webmanifest','icon-192.png','icon-512.png','scout.webp','raider.webp','station.webp','field.webp','?home']){
+ for(let path of ['','index.html','game.js','render.js','core.js','manifest.webmanifest','icon-192.png','icon-512.png','scout.webp','raider.webp','station.webp','field.webp','drone.webp','modules.webp','supply.webp','cover.webp','wing.js','combat.js','title.js','engine.js','audio.js','supply.js','nord.mp3','raid.mp3','?home']){
   events.fetch({request:{method:'GET',url:base+path,mode:path==='?home'?'navigate':'same-origin'},respondWith:p=>resp=p});
   a.equal(await resp,read(!path||path==='?home'?'index.html':path))
  }
 });
 test('Blender atlases have the required cell counts and pixel sizes',()=>{
- for(const [file,w,h] of [['scout',1600,1280],['raider',1600,1280],['station',544,544],['field',768,512]]){
+ for(const [file,w,h] of [['scout',1600,1280],['raider',1600,1280],['station',544,544],['field',768,512],['modules',1344,896],['supply',768,512],['drone',768,384],['cover',1920,1080]]){
   const buf=fs.readFileSync(__dirname+'/'+file+'.webp');
   a.equal(buf.toString('ascii',8,16),'WEBPVP8X');
   a.equal(buf.readUIntLE(24,3)+1,w);a.equal(buf.readUIntLE(27,3)+1,h);
@@ -93,10 +98,108 @@ test('all eight directions, stride, recoil and impact particles',()=>{
  const gradient={addColorStop(){}};
  const ctx=new Proxy({createLinearGradient:()=>gradient,createRadialGradient:()=>gradient,drawImage(img,x,y){if(img.url==='./scout.webp')cells.push([x/160,y/160])}},{get:(o,k)=>o[k]??(()=>{})});
  class Image{set src(v){loaded.push(v);this.url=v;this.onload()}}
- const scene=vm.runInNewContext(read('render.js')+';drawScene',{innerWidth:896,innerHeight:414,devicePixelRatio:2,BZ:b,Image,document:{querySelector:()=>({getContext:()=>ctx})}});
+ const scene=vm.runInNewContext(read('engine.js')+';'+read('supply.js')+';'+read('render.js')+';engine.viewport(896,414,2);engine.load(["scout","raider","station","field"]);drawScene',{innerWidth:896,innerHeight:414,devicePixelRatio:2,BZ:b,Image,document:{querySelector:()=>({getContext:()=>ctx})}});
  const p={x:8,y:8},world=b.world(47);
  for(let k=0;k<8;k++)scene({world,p,level:1,dir:Math.atan2(.5*Math.cos(k*Math.PI/4),Math.sin(k*Math.PI/4)),t:k/30});
  a.deepEqual(cells.map(c=>c[1]),[0,1,2,3,4,5,6,7]);a.equal(loaded.length,4);
  p.x+=.15;scene({world,p,level:1,dir:0,t:.3});a.ok(cells.at(-1)[0]>=1&&cells.at(-1)[0]<=8);
  scene({world,p,level:1,dir:0,t:.4,beam:{x:10,y:6}});a.equal(cells.at(-1)[0],9);
+});
+test('engine starts on title, does not advance world and resumes without catch-up',()=>{
+ const {run,el}=game(false);run('engine.frame(0);engine.frame(1500)');a.equal(run('t'),0);a.equal(run('engine.id'),'title');
+ el.about.onclick();a.equal(run('engine.id'),'help');el.resume.onclick();el.play.onclick();
+ run('engine.frame(2500);engine.frame(2550)');a.ok(Math.abs(run('t')-.05)<1e-8);
+ el.pause.onclick();el.home.onclick();run('engine.frame(6000)');el.play.onclick();run('engine.frame(8000)');
+ a.ok(Math.abs(run('t')-.05)<1e-8)
+});
+test('60 Hz simulation runs equally at 30, 60 and 120 Hz presentation',()=>{
+ const Engine=require('./engine.js');
+ for(const f of [30,60,120]){let n=0;const e=new Engine({canvas:{getContext(){}}});e.register('x',{update:()=>n++});e.go('x');for(let i=0;i<=f;i++)e.frame(1000*i/f);a.equal(n,60)}
+});
+test('manual drag rotates aim in screen space and cover stops bullets',()=>{
+ const {run}=game();
+ run('world.enemies=[{x:10,y:6,hp:2}];world.walls=[{x:9,y:7,r:.4}];aimStick={x:1,y:0};fire()');
+ a.ok(run('gun.bullets[0].dx>.7&&gun.bullets[0].dy<-.7'));
+ run('Combat.step(gun,p,world,.2,Score.cue)');a.equal(run('world.enemies[0].hp'),2);a.equal(run('gun.bullets.length'),0)
+});
+test('empty magazine starts automatic reload and blocks fire',()=>{
+ const {run}=game();run('gun.ammo=1;aimStick={x:1,y:0};fire();simulate(.05);fire()');
+ a.equal(run('gun.ammo'),0);a.ok(run('gun.reload>0'));
+ run('for(let i=0;i<73;i++)simulate(1/60)');a.equal(run('gun.ammo'),12)
+});
+test('dodge telegraphed attack and shield absorbs the next attack',()=>{
+ const {run}=game();run('p.x=11;world.enemies=[{x:11.5,y:8,hp:3,max:3}];simulate(.01)');
+ a.ok(run('world.enemies[0].wind>0'));run('p.x=9.8;simulate(.35)');a.equal(run('p.hp'),100);
+ run('p.x=11;loot.shield=20;world.enemies[0].wind=.01;simulate(.02)');a.equal(run('loot.shield'),6);a.equal(run('p.hp'),100)
+});
+test('no automatic pickup, closing loot retains contents, use cannot duplicate',()=>{
+ const {run,el}=game();run('p.x=10.7;p.y=7.1;tick(.01);world.items[0].mod="ammo"');a.equal(run('loot.metal'),0);
+ el.interact.onclick();a.equal(run('engine.id'),'loot');el.dismiss.onclick();a.equal(run('world.items.length'),9);
+ el.interact.onclick();el.equip.onclick();el.equip.onclick();a.equal(run('loot.ammo'),12);a.equal(run('world.items.length'),8)
+});
+test('rarity distribution, seeded loot variety, clear relay on 50 maps',()=>{
+ const supply=require('./supply'),rolls=new Set();
+ for(let i=47;i<97;i++){
+  const w=b.world(i);supply.prepare(w,i);a.ok(b.free(w.relay,w.walls,.49));
+  a.deepEqual([0,1,2].map(t=>w.items.filter(q=>q.tier===t).length),[3,3,2]);rolls.add(w.items[0].mod+'-'+w.items[0].metal)
+ }
+ a.ok(rolls.size>4)
+});
+test('enemy pack to relay to legendary chest with no double redemption',()=>{
+ const {run}=game();run('Object.assign(p,{x:15.35,y:6.14});interact()');a.equal(run('world.relay.phase'),'off');
+ run('world.enemies[0].hp=0;world.enemies[0].x=13;Supply.drop(world,world.enemies[0]);p.x=13;p.y=7;interact();finish("use")');
+ a.equal(run('loot.cell'),1);
+ run('p.x=15.35;p.y=6.14;interact();p.x=11;Supply.charge(world,p,9)');a.equal(run('world.relay.time'),0);
+ run('p.x=15.35;for(let i=0;i<480;i++)Supply.charge(world,p,1/60)');
+ a.equal(run('world.gold.tier'),3);run('interact();finish("scrap");finish("scrap")');a.equal(run('world.relay.phase'),'claimed');a.ok(run('loot.metal')>=22)
+});
+test('drone assists without taking away the choice or hiding the base',()=>{
+ const {run}=game();run('s.level=5;reset();tick(.02)');a.ok(run('$("interact").hidden&&!$("base").hidden'));
+ run('p.x=9.9;p.y=6;for(let i=0;i<85;i++)simulate(1/60)');a.equal(run('loot.metal'),0);a.ok(run('drone.pick'))
+});
+test('full upgrade rescues once, then death wipes the backpack only',()=>{
+ const {run}=game();run('s.level=7;reset();loot.metal=12;p.hp=0;simulate(.02)');a.equal(run('p.hp'),45);a.equal(run('loot.metal'),12);
+ run('p.hp=0;simulate(.02)');a.equal(run('loot.metal'),0)
+});
+test('second wave is triggered once by active defense time',()=>{
+ const {run}=game();run('Object.assign(p,{x:15.3,y:6.1});loot.cell=1;interact()');
+ const first=run('world.enemies.length');
+ run('Supply.charge(world,p,4.2);Supply.charge(world,p,1)');a.equal(run('world.enemies.length'),first+2)
+});
+test('audio crossfade directions and music/effects sliders independent',async()=>{
+ const values=[],sliders={music:{value:55},fx:{value:72}};
+ const make=()=>{let n=values.length;values.push(0);return {connect(){},gain:{setTargetAtTime(v){values[n]=v}}}};
+ class AC{
+  constructor(){this.currentTime=0;this.state='running';this.sampleRate=64}
+  createGain(){return make()}createBuffer(){return {getChannelData:()=>new Float32Array(64)}}
+  resume(){return Promise.resolve()}decodeAudioData(){return Promise.resolve({})}
+  createBufferSource(){return {connect(){},start(){}}}
+ }
+ const sound=vm.runInNewContext(read('audio.js')+';Score',{window:{AudioContext:AC,addEventListener(){}},fetch:async()=>({arrayBuffer:async()=>[]}),document:{getElementById:id=>sliders[id],addEventListener(){}}});
+ sound.setup();sound.unlock();a.ok(values[1]>0&&values[2]===0);
+ sound.change('danger');a.ok(values[1]===0&&values[2]>0);
+ sliders.music.value=0;sliders.music.oninput();a.deepEqual(values,[.72,0,0]);
+ sliders.fx.value=0;sliders.fx.oninput();a.deepEqual(values,[0,0,0])
+});
+test('manual input is released by pointer cancel',()=>{
+ let {run,el}=game();const e={currentTarget:el.fire,pointerId:6,clientX:40,clientY:32};
+ el.fire.onpointerdown(e);el.fire.onpointermove({...e,clientX:10});a.equal(run('aimStick.x'),-1);
+ el.fire.onpointercancel(e);a.ok(run('aimStick===null&&fireId===null'))
+});
+test('title fits landscape and portrait with large touch targets',()=>{
+ const {run,el}=game(false);
+ for(const [w,h] of [[375,812],[896,414],[667,375],[320,568],[568,320],[1024,768]]){
+  run('innerWidth='+w+';innerHeight='+h+';engine.frame(500)');
+  for(const {style:q} of [el.play,el.about]){
+   a.ok(parseFloat(q.width)>=44&&parseFloat(q.height)>=44);
+   a.ok(parseFloat(q.left)+parseFloat(q.width)<=w&&parseFloat(q.top)+parseFloat(q.height)<=h)
+  }
+ }
+});
+test('relay pulses hit the marked position but can be dodged',()=>{
+ const {run}=game();run('p.x=15;p.y=6;loot.cell=1;interact();world.relay.time=1.51');
+ a.equal(run('Supply.pulse(world,p,loot,0)'),'warn');
+ a.equal(run('Supply.pulse(world,p,loot,1.3)'),'hurt');a.equal(run('p.hp'),74);
+ run('world.relay.time=5.31;Supply.pulse(world,p,loot,0);p.x=13.65');
+ a.equal(run('Supply.pulse(world,p,loot,1.3)'),'evade');a.equal(run('p.hp'),74)
 });

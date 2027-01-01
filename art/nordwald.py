@@ -131,6 +131,16 @@ def agent(enemy):
   box((0,-.304,.174),(.083,.012,.061),mint)
   pipe((0,-.766,.029),.048,.273,jet,10,(pi/2,0,0))
   pipe((0,-.942,.029),.078,.151,slate,10,(pi/2,0,0))
+ if mode=='cover':
+  group.location=(2.44,-2.14,0)
+  group.scale=(1.74,)*3
+  group.rotation_euler.z=-.63
+  head.rotation_euler.z=.15
+  gun.rotation_euler.x=.095
+  for i,(leg,knee) in enumerate(legs):
+   leg.rotation_euler.x=(i-.5)*.58
+   knee.rotation_euler.x=-.12
+  return
  for step in range(10):
   phase=(step-1)*pi/4;walking=1<=step<=8
   bob=-.089-.034*sin(phase)**2 if walking else -.018
@@ -169,7 +179,7 @@ def agent(enemy):
   B.ops.render.render(write_still=True)
 if mode in ('scout','raider'):agent(mode=='raider')
 
-def station():
+def station(level=1):
  global root
  root=empty('Station 07',(0,0,0),-.23)
  concrete=material('Arctic concrete','596c7b')
@@ -220,7 +230,42 @@ def station():
  for i in range(6):box((.431+i*.163,-.828,1.678),(.095,.463,.078),slate,.016)
  B.ops.object.text_add();o=B.context.object;o.parent=root;o.location=(-.187,-1.04,1.662);o.data.body='07'
  o.data.size=.54;o.data.extrude=.003;o.data.materials.append(ink)
- render('station',544,544,4.8,.59,22)
+ if level>=2:
+  # Mark the drone pad with a raised, luminous landing circle.
+  pipe((.42,.259,2.048),.684,.115,ink,32)
+  pipe((.42,.259,2.115),.642,.035,amber,32)
+  pipe((.42,.259,2.145),.51,.035,slate,32)
+  for a in [-1,1]:box((.42+a*.16,.259,2.172),(.081,.517,.027),mint,.005)
+  box((.42,.259,2.172),(.394,.078,.027),mint,.005)
+ if level>=3:
+  for a in [-1,1]:
+   box((a*1.55,-.18,1.75),(.36,1.78,.416),ink,.054)
+   for k in range(5):box((a*1.55,.49-k*.338,1.96),(.294,.239,.059),amber,.011)
+   box((a*1.55,-1.08,1.76),(.253,.048,.126),light)
+ if level>=4:
+  box((-1,-1.28,.69),(.62,.25,.9),green,.06)
+  for w,h in [(.41,.122),(.122,.41)]:box((-1,-1.425,.75),(w,.037,h),med,.01)
+ if level>=5:
+  pipe((-.68,.434,2.03),.137,.9,slate)
+  dish=ball((-.68,.434,2.46),(.941,.215,.768),pale,3)
+  dish.rotation_euler=(-.53,0,-.62)
+  limb((-.68,.434,2.46),(-.89,.108,2.66),.058,ink)
+  ball((-.89,.108,2.66),(.128,)*3,mint)
+ if level>=6:
+  for a in [-1,1]:
+   box((a*1.45,-1.35,.766),(.431,.138,1.352),amber,.046)
+   for j in range(3):box((a*1.45,-1.432,.58+j*.174),(.367,.037,.083),ink,.009)
+   box((a*1.45,-1.441,1.232),(.308,.033,.082),mint,.009)
+ if level>=7:
+  for a in [-1,1]:
+   pipe((1.33,.48*a,2.329),.147,.796,ink)
+   for j in range(4):pipe((1.33,.48*a,2.09+j*.144),.155,.071,mint)
+   pipe((1.33,.48*a,2.77),.17,.131,snow)
+  box((0,-1.426,1.693),(2.34,.326,.263),amber)
+  box((0,-1.601,1.694),(1.798,.046,.08),mint)
+ if mode=='cover':return
+ if level==1:render('station',544,544,4.8,.59,22)
+ else:render('stage'+str(level),448,448,4.8,.59,20)
 
 def pine(index):
  global root
@@ -284,3 +329,117 @@ if mode=='landscape':
  station()
  for i in range(6):
   clear_props();prop(i)
+
+def drone():
+ global root
+ root=empty('Mika',rot=-.29)
+ box((0,0,0),(.78,.644,.469),amber,.132)
+ box((0,-.275,.012),(.664,.224,.354),ink,.085)
+ box((0,.067,.204),(.379,.394,.135),snow,.04)
+ for sign in (-1,1):
+  box((sign*.136,-.395,.032),(.093,.055,.154),mint,.023)
+  limb((sign*.245,.077,-.118),(sign*.348,.066,-.371),.086,slate)
+  box((sign*.349,.027,-.376),(.095,.48,.068),jet)
+  limb((sign*.248,0,.003),(sign*.644,0,.125),.121,ink)
+  pipe((sign*.677,0,.109),.16,.243,slate)
+  pipe((sign*.677,0,.252),.116,.115,mint)
+  pipe((sign*.677,0,.343),.07,.079,ink)
+  for j in range(2):
+   blade=box((sign*.677,0,.349),(.83,.069,.03),jet,.012)
+   for frame in range(8):
+    blade.rotation_euler.z=pi*j*.5+sign*frame*pi/16
+    blade.keyframe_insert('rotation_euler',frame=frame+1)
+ for frame in range(8):
+  s.frame_set(frame+1);render('mica'+str(frame),192,192,2.38,0,18)
+if mode=='modules':
+ for level in range(2,8):
+  station(level);clear_props()
+ drone()
+
+if mode=='cover':
+ # Lower the lens for the main menu. The sky and drifting snow are drawn at runtime.
+ random.seed(802)
+ cam.rotation_euler=(math.radians(77),0,0)
+ cam.location=(0,-60*cos(math.radians(13)),60*sin(math.radians(13))+1.79)
+ cam.data.ortho_scale=10.8
+ s.render.resolution_x=1920;s.render.resolution_y=1080
+ for o in list(s.objects):
+  if o.type=='LIGHT':
+   o.data.energy*=.28
+ bg.inputs[0].default_value=(.27,.51,1,1);bg.inputs[1].default_value=.605
+ sun((-4,4,3),6.5,(1,.46,.143));sun((5,-2,2.3),1.3,(.48,.76,1))
+ agent(False)
+ station(3);root.location=(.023,2.79,0);root.scale=(.926,)*3
+ root.rotation_euler.z=.34
+ root=None
+ box((0,1,-.335),(22,13,.625),snow)
+ for j in range(62):
+  x=random.uniform(-7,7);y=random.uniform(-5.4,7.6)
+  if x>1.12 and x<3.8 and y<-1.1:continue
+  ball((x,y,-.045),(random.uniform(.42,2.5),random.uniform(.38,1.6),random.uniform(.12,.35)),snow,2)
+ for i,(x,y,h) in enumerate([(-4.5,1,1.88),(-2.84,3,1.45),(-1.93,4.37,1.26),(2.27,4.27,1.03),(3.52,3.47,1.34),(4.75,1.17,2.12),(5.08,-2.9,1.32),(-4.57,-3,1.62)]):
+  pine(i%2);root.location=(x,y,0);root.scale=(h,)*3;root.rotation_euler.z=i*.876
+ root=None
+ for i in range(19):
+  x=random.uniform(-6,6);y=random.uniform(-3.83,-2.12)
+  if .7<x<3.81:continue
+  r=random.uniform(.121,.57)
+  ball((x,y,.029),(r*1.68,r*1.38,r),slate,1)
+  ball((x,y,.228*r),(r*1.43,r*1.34,r*.724),snow,2)
+ for x,y,col,E in [(-.46,1.1,(1,.29,.045),84),(1.2,-3.46,(1,.5,.22),42),(3,-1,(.12,.75,1),65)]:
+  B.ops.object.light_add(type='POINT',location=(x,y,1.1))
+  l=B.context.object;l.data.color=col;l.data.energy=E;l.data.shadow_soft_size=.61
+ s.cycles.samples=28;s.cycles.use_denoising=False
+ s.render.filepath=os.path.abspath('build/cover.png')
+ B.ops.render.render(write_still=True)
+
+if mode=='supply':
+ violet=material('Iris','9924de'); azure=material('Marine','1263c9')
+ pink=material('Plasma','da6dff',0,4); brass=material('Brass','ffae15',.36)
+ for i,col in enumerate([pale,azure,violet,brass]):
+  root=empty('Supply',rot=-.38)
+  led=[snow,mint,pink,light][i]
+  box((0,0,.323),(1.196,.84,.615),ink,.065)
+  box((0,0,.343),(1.225,.872,.349),col,.048)
+  box((0,0,.641),(1.264,.895,.206),col,.046)
+  box((0,0,.536),(1.27,.912,.034),led,.009)
+  for side in (-1,1):
+   box((side*.481,0,.402),(.134,.939,.801),ink,.038)
+   box((side*.481,-.48,.487),(.091,.035,.198),led,.012)
+   box((side*.636,0,.297),(.052,.383,.118),slate,.014)
+   if i>=2:box((side*.58,-.005,.784),(.144,.548,.132),col)
+  box((0,-.462,.458),(.334,.092,.277),jet)
+  box((0,-.515,.483),(.14,.041,.086),led)
+  box((0,0,.75),(.688,.654,.026),slate if not i else ink,.014)
+  for j in range(i+1):
+   box(((j-i/2)*.132,0,.78),(.069,.439,.049),led,.009,(0,0,-.27))
+  if i==3:
+   for x in [-.388,.388]:box((x,-.044,.814),(.061,.92,.116),light)
+  render('stash'+str(i),256,256,1.96,.31,18);clear_props()
+ root=empty('Pack',rot=.44)
+ box((0,0,.375),(.828,.588,.722),slate,.14)
+ box((0,-.267,.347),(.684,.276,.471),ink,.08)
+ box((0,-.372,.322),(.563,.135,.308),red,.051)
+ box((0,-.082,.649),(.81,.629,.244),red,.097)
+ for x in (-.24,.24):
+  box((x,-.044,.731),(.095,.588,.13),jet)
+  box((x,-.374,.582),(.095,.077,.292),ink)
+  box((x,-.419,.554),(.103,.037,.071),cream)
+  pipe((x*1.79,.039,.302),.098,.419,pale)
+ box((0,-.455,.335),(.262,.055,.077),light)
+ render('stash4',256,256,1.59,.298,16);clear_props()
+ root=empty('Relay',rot=-.256)
+ box((0,0,.192),(1.64,1.221,.379),ink,.065)
+ box((0,0,.632),(1.223,.98,.916),amber,.069)
+ box((0,0,1.108),(1.442,1.067,.172),snow,.034)
+ box((0,-.492,.748),(.977,.128,.531),ink)
+ for i in range(5):box((-.329+i*.16,-.574,.736),(.087,.04,.26),mint)
+ pipe((0,0,1.505),.14,.754,slate)
+ for sign in [-1,1]:
+  limb((sign*.53,.09,1.18),(0,0,1.66),.095,pale)
+  pipe((sign*.61,-.478,.478),.076,.511,ink)
+  pipe((sign*.61,-.478,.754),.065,.093,light)
+ o=ball((0,0,1.992),(1.321,.308,1.137),snow,3);o.rotation_euler=(-.678,0,-.318)
+ limb((0,-.052,1.95),(-.215,-.447,2.346),.064,ink)
+ ball((-.215,-.447,2.346),(.182,)*3,heat)
+ render('stash5',256,256,3.15,.969,18)

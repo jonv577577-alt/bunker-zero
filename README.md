@@ -1,41 +1,47 @@
-# BUNKER ZERO · 007 · Nordwald
+# BUNKER ZERO · 008 · Nordwald
 
-Isometrischer Solo-Prototyp. Die Dateien im Hauptverzeichnis sind direkt als statische Website nutzbar. Kein Build, kein Konto im Spiel und keine externen Pakete nötig.
+[Im Browser spielen](https://jonv577577-alt.github.io/bunker-zero/) · [Qualitätsstand](QUALITAET.md)
 
-## GitHub Pages
+BUNKER ZERO ist ein isometrisches Solo-Survivalspiel. Die eigene JavaScript-Engine verwaltet Szenen, den festen Simulationstakt von 60 Hz, das Laden der Grafik und die Auflösung des Canvas. Sie verwendet Canvas 2D und Web Audio im Browser. Die 3D-Modelle und Animationen werden vorab in Blender gerendert.
 
-Die entpackten Dateien gehören in das Hauptverzeichnis des Spiel-Repositorys. Die index.html muss direkt dort liegen. Bei GitHub Free ist für Pages ein öffentliches Repository erforderlich. Damit sind auch die Spieldateien öffentlich. In Settings → Pages unter „Deploy from a branch“ den verwendeten Branch (z. B. main) und „/ (root)“ auswählen und speichern. Den dort angezeigten Link in Safari öffnen und über Teilen zum Home-Bildschirm hinzufügen.
+## Erste Expedition
 
-## Spiel
+1. Mit **Spielen** starten. Der goldene Pfeil markiert das Missionsziel. Links laufen, rechts **Feuer** halten oder zum Zielen ziehen. Ein Magazin enthält zwölf Schuss. Antippen der Munitionsanzeige lädt frühzeitig nach.
+2. In der Nähe einer Kiste oder eines roten Rucksacks auf **Öffnen** oder **Durchsuchen** tippen. Beide Optionen übernehmen alle Vorräte. Das Extra lässt sich nutzen oder für zusätzliches Metall zerlegen. Ausrüstung und Zellen gelten für die aktuelle Expedition.
+3. Eine Energiezelle aus einem Rucksack zum Funkmast bringen. Aktivieren und den türkisen Kreis acht Sekunden halten. Beim Verlassen pausiert die Verbindung. Zwei Wellen und zwei rot markierte Impulse abwehren. Ein Impuls trifft nach 1,25 Sekunden für bis zu 26 LP. Rechtzeitig ausweichen.
+4. Die legendäre Kiste öffnen. Dem türkisen Pfeil folgen und am Bunker **Sichern** drücken. Alternativ früher mit der Beute umkehren. Das Sichern heilt und erzeugt eine neue Expedition.
 
-- Im Querformat mit dem linken Stick laufen. Kisten beim Vorbeilaufen einsammeln. Zum Schießen Feuer halten. Deckung unterbricht die Sichtlinie.
-- Das Kreuz verbraucht zwei Nahrung für bis zu 35 Lebenspunkte. Zuerst verbrauchst du Beute, danach Lagervorräte.
-- Folge dem türkisen Pfeil zur markierten Zone. Mit „Sichern“ die Expedition abschließen. Goldene Kisten bringen je zwei Metall. Mit fünf Metall im Lager kannst du das erste Mal ausbauen.
-- Tastaturbelegung mit WASD oder Pfeilen, Leertaste für Feuer, E zum Sichern, B zum Ausbauen, H zum Heilen und Esc für Pause.
+Pro Karte gibt es drei gewöhnliche, drei seltene und zwei epische Kisten. Die neunte, legendäre Kiste erscheint erst nach der Mission. Jede Kiste enthält Metall, Nahrung und ein Extra. Panzerplatten fangen 30 Schaden ab, Kernmunition verstärkt zwölf Schuss, ein Schnellverschluss beschleunigt 20 Schuss und ein Traumapack heilt bis zu 55 LP.
 
-## Speicherung und Updates
+## Ausbau
 
-Lager, abgeschlossene Expeditionen und Bunkerstufe werden im lokalen Browserspeicher abgelegt. Schema 1 mit bz.save und bz.backup aus 003 bleibt erhalten. Ungesicherte Beute geht bei Tod oder Neuladen verloren. Es gibt keine Cloud-Synchronisation. Ein anderer Browser oder eine andere Webadresse kann einen getrennten Speicher verwenden. Gelöschte Browserdaten können den Spielstand entfernen.
+Jede Stufe bringt 10 zusätzliche maximale LP. Der Ausbau kostet die aktuelle Stufe mal fünf Metall aus dem Lager.
 
-Die erste Installation des Offline-Caches benötigt eine HTTPS-Verbindung oder localhost. Bei einem verfügbaren Update erst die Beute sichern, dann im Pausenmenü aktualisieren. Für eine Folgeversion den Cache-Namen in sw.js erhöhen und neue Dateien zur Liste hinzufügen.
+| Stufe | Nutzen |
+| --- | --- |
+| 2 | Die Drohne markiert erreichbare Beute und erhöht die Reichweite für die Bergung. |
+| 3 | Die Drohne schießt außerhalb des Bunkers auf sichtbare Feinde. |
+| 4 | Zwei Nahrung heilen bis zu 55 statt 35 LP. |
+| 5 | Reichweite für die Bergung steigt auf 3,15 Karteneinheiten. |
+| 6 | Die Drohne verursacht zwei Schaden pro Treffer. |
+| 7 | Die erste tödliche Verletzung pro Expedition löst eine Notrettung mit Beute aus. Danach am Bunker sichern. |
 
-## Entwicklungsstand
+## Bedienung und Speicher
 
-007 baut auf dem verfügbaren Quellstand 003 auf. Die protokollierten Korrekturen von 004 und 005 wurden neu implementiert. Die beiden Zwischenarchive standen für einen direkten Vergleich nicht zur Verfügung.
+Mit WASD oder Pfeilen laufen, Leertaste zum automatischen Zielen und Schießen. F öffnet Funde oder aktiviert den Mast. R lädt nach, H heilt, E sichert und B baut aus. Esc pausiert. Musik und Effekte lassen sich im Pausenmenü getrennt einstellen. Auf Mobilgeräten startet der Ton nach einer Interaktion.
 
-Mit Node.js im Projektordner ausführen
+Der Wechsel ins Startmenü hält die Expedition an. Beim Neuladen gehen ungesicherte Funde verloren. Lager, Stufe und abgeschlossene Expeditionen liegen lokal in bz.save und bz.backup im bisherigen Schema 1. Löschen der Browserdaten kann den Fortschritt entfernen. Kein Cloud-Speicher und kein Mehrspielerbetrieb.
+
+## Entwicklung
+
+Das Repository enthält alle Laufzeitdateien. GitHub Pages veröffentlicht den Zweig gh-pages aus dem Stammverzeichnis. Für Updates erst Beute sichern und im Pausenmenü das angebotene Update laden. Bei neuen Builds die Cache-Version in sw.js erhöhen und geänderte Abhängigkeiten im Cache berücksichtigen.
 
     node legacy-test.js
     node --test test.js
+    python3 -m http.server 8000
 
-Neun ursprüngliche Prüfungen und 21 Tests bestanden. Die neuen Tests umfassen 30 Karten, Sichtlinien, Bewegung, Schaden, Steuerung, Speichern, Überlauf und Offline-Abrufe. DOM, Canvas, Touch-Ereignisse und Service Worker sind in den entsprechenden Tests simuliert. Darstellung, Bildrate, Offline-Neustart und Installation in Safari auf einem echten iPhone sowie die Veröffentlichung auf GitHub Pages sind noch ungeprüft. Kein Mehrspielerbetrieb.
-
-## Grafik in Version 007
-
-Die 3D-Modelle werden in Blender 4.3.2 mit Cycles gerendert. Für den mobilen Browser nutzt das Spiel vier kompakte WebP-Dateien. Spielfigur und Gegner haben jeweils acht Blickrichtungen, einen Ruhemodus, acht Laufphasen und einen Angriff. Der Laufzyklus richtet sich nach dem zurückgelegten Weg. Der Boden zeigt kurzzeitig Fußspuren. Die vorherigen Vektorgrafiken springen ein, falls ein Bild fehlt.
-
-Mit Blender 4.3 und ImageMagick 7 im Suchpfad erzeugt der folgende Befehl die Grafiken aus den Modell- und Animationsdaten erneut.
+Die Grafiken lassen sich mit Blender 4.3.2 und ImageMagick 7 über den folgenden Befehl neu erzeugen. Er ersetzt die WebP-Dateien im Projekt. Die Zwischenergebnisse bleiben unter build/.
 
     bash art/build.sh
 
-Die vier WebP-Dateien im Hauptverzeichnis werden dabei ersetzt. Zwischenbilder landen lokal unter build/. Der Browser braucht keine Blender-Installation. Die Vorschau der Spielwelt wurde über eine simulierte Joystick-Route in einem Canvas außerhalb des Browsers geprüft. Echte iPhone-Bildrate, Safari-Installation und Touch-Bedienung bleiben offen.
+Die weiteren Tests und die offenen Gerätemessungen stehen in der Qualitätstabelle.

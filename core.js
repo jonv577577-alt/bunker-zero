@@ -53,7 +53,7 @@ function target(a,enemies,walls){
 }
 function world(seed){
   const random=rng(seed),walls=[{x:6.15,y:6.15,r:1.22,kind:'bunker'}],
-    items=[{x:10.55,y:7.35,type:'metal'},{x:11.8,y:5.55,type:'metal'},{x:13.1,y:7,type:'metal'},{x:7.4,y:11,type:'food'}],
+    items=[{x:10.7,y:7.1,type:'chest',tier:0}],
     enemies=[{x:15.5,y:7,hp:3,max:3}];
   function place(allow){
     for(let n=0;n<500;n++){
@@ -63,16 +63,16 @@ function world(seed){
   }
   for(let i=0;i<144;i++){
     const kind=i%5===0?'ruin':i%3===0?'rock':'tree',r=kind==='tree'?.36:.59;
-    const p=place(p=>dist(p,home)>3.5&&free(p,walls,r+1.08)&&!(p.x>8&&p.x<16.5&&p.y>4.6&&p.y<8.1)&&items.every(q=>dist(q,p)>1.45)&&dist(p,enemies[0])>1.6);
+    const p=place(p=>dist(p,home)>3.5&&free(p,walls,r+1.08)&&!(p.x>8&&p.x<17.35&&p.y>4.6&&p.y<8.9)&&items.every(q=>dist(q,p)>1.45)&&dist(p,enemies[0])>1.6);
     if(p)walls.push({...p,kind,r,h:.82+random()*.55})
   }
-  for(let i=0;i<48;i++){
-    const p=place(p=>dist(p,home)>4&&free(p,walls,.6)&&items.every(q=>dist(p,q)>1.75));
-    if(p)items.push({...p,type:i%3?'metal':'food'})
+  for(const tier of [2,2,1,1,1,0,0]){
+    const p=place(p=>dist(p,home)>6+tier*3&&free(p,walls,.68)&&items.every(q=>dist(p,q)>5)&&dist(p,{x:15.35,y:6.14})>4);
+    if(p)items.push({...p,type:'chest',tier})
   }
   for(let i=0;i<19;i++){
     const max=i%4?3:5;
-    const p=place(p=>dist(p,home)>9&&free(p,walls,.5)&&enemies.every(e=>dist(p,e)>2.6)&&items.every(e=>dist(p,e)>.9));
+    const p=place(p=>dist(p,home)>9&&dist(p,{x:15.35,y:6.14})>5&&free(p,walls,.5)&&enemies.every(e=>dist(p,e)>2.6)&&items.every(e=>dist(p,e)>.9));
     if(p)enemies.push({...p,hp:max,max})
   }
   return {walls,items,enemies}

@@ -9,3 +9,10 @@ done
 blender -b -t 8 --python-exit-code 1 -P art/nordwald.py -- landscape
 magick build/station.png -quality 94 station.webp
 magick montage build/prop?.png -background none -geometry +0+0 -tile 3x2 -quality 92 field.webp
+blender -b -t 8 --python-exit-code 1 -P art/nordwald.py -- modules
+magick montage build/stage?.png -background none -geometry +0+0 -tile 3x2 -quality 90 modules.webp
+magick montage build/mica?.png -background none -geometry +0+0 -tile 4x2 -quality 94 drone.webp
+blender -b -t 8 --python-exit-code 1 -P art/nordwald.py -- cover
+magick build/cover.png -quality 89 cover.webp
+blender -b -t 8 --python-exit-code 1 -P art/nordwald.py -- supply
+magick montage build/stash?.png -background none -geometry +0+0 -tile 3x2 -quality 92 supply.webp
