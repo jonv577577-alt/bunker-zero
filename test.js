@@ -81,13 +81,13 @@ test('PWA cache under a project subdirectory and simulated network loss',async()
  const cache={async addAll(files){for(let f of files)cached.set(key(f),read(key(f).slice(base.length)||'index.html'))},async match(r){return cached.get(key(r))}};
  vm.runInNewContext(read('sw.js'),{URL,Request,Promise,self:{location:new URL(base),addEventListener(k,f){events[k]=f}},caches:{open:async()=>cache},fetch(){throw Error('offline')}});
  events.install({waitUntil:p=>resp=p});await resp;
- for(let path of ['','index.html','game.js','render.js','core.js','manifest.webmanifest','icon-192.png','icon-512.png','scout.webp','raider.webp','station.webp','field.webp','drone.webp','modules.webp','supply.webp','cover.webp','wing.js','combat.js','title.js','engine.js','audio.js','supply.js','nord.mp3','raid.mp3','?home']){
+ for(let path of ['','index.html','game.js','render.js','core.js','manifest.webmanifest','icon-192.png','icon-512.png','scout.webp','raider.webp','station.webp','field.webp','drone.webp','modules.webp','supply.webp','cover.webp','wing.js','combat.js','title.js','engine.js','audio.js','supply.js','nord.mp3','raid.mp3','shelter.js','shelter-render.js','interior.webp','residents.webp','?home']){
   events.fetch({request:{method:'GET',url:base+path,mode:path==='?home'?'navigate':'same-origin'},respondWith:p=>resp=p});
   a.equal(await resp,read(!path||path==='?home'?'index.html':path))
  }
 });
 test('Blender atlases have the required cell counts and pixel sizes',()=>{
- for(const [file,w,h] of [['scout',1600,1280],['raider',1600,1280],['station',544,544],['field',768,512],['modules',1344,896],['supply',768,512],['drone',768,384],['cover',1920,1080]]){
+ for(const [file,w,h] of [['scout',1600,1280],['raider',1600,1280],['station',544,544],['field',768,512],['modules',1344,896],['supply',768,512],['drone',768,384],['cover',1920,1080],['interior',768,512],['residents',480,320]]){
   const buf=fs.readFileSync(__dirname+'/'+file+'.webp');
   a.equal(buf.toString('ascii',8,16),'WEBPVP8X');
   a.equal(buf.readUIntLE(24,3)+1,w);a.equal(buf.readUIntLE(27,3)+1,h);
@@ -202,4 +202,152 @@ test('relay pulses hit the marked position but can be dodged',()=>{
  a.equal(run('Supply.pulse(world,p,loot,1.3)'),'hurt');a.equal(run('p.hp'),74);
  run('world.relay.time=5.31;Supply.pulse(world,p,loot,0);p.x=13.65');
  a.equal(run('Supply.pulse(world,p,loot,1.3)'),'evade');a.equal(run('p.hp'),74)
+});
+
+const shelter=require('./shelter');
+test('009 preserves unchanged schema-1 save and backup; shelter defaults are optional',()=>{
+ const old={schema:1,metal:29,food:12,level:5,runs:16},db=storage();
+ b.save(db,old);a.deepEqual(b.load(db),old);
+ const h=shelter.get(old);a.ok(shelter.valid(h));a.equal(h.rooms[0].type,'generator');a.equal(old.shelter,undefined);
+ const result=shelter.change(old,'build',1,'garden');
+ a.ok(result.next);b.save(db,result.next);a.equal(b.load(db).level,5);a.equal(b.load(db).runs,16);
+ db.setItem('bz.save','{');a.deepEqual(b.load(db),old)
+});
+test('room choices, credits, locked floor, upgrades and dismantling are transactional',()=>{
+ let s={...zero,metal:60,food:8};const orig=structuredClone(s);
+ a.ok(shelter.change(s,'build',4,'garden').error);
+ let r=shelter.change(s,'build',1,'garden');a.deepEqual(s,orig);s=r.next;a.equal(s.metal,52);
+ a.ok(shelter.change(s,'build',1,'clinic').error);
+ s=shelter.change(s,'upgrade',1).next;a.equal(s.metal,40);a.equal(s.shelter.rooms[1].level,2);
+ a.ok(shelter.change(s,'upgrade',1).error);
+ s=shelter.change(s,'remove',1).next;a.equal(s.metal,50);a.equal(s.shelter.rooms[1],null);
+ s=shelter.change(s,'expand').next;a.equal(s.metal,36);a.ok(s.shelter.expanded);
+ a.ok(shelter.change(s,'expand').error);
+ s=shelter.change(s,'build',4,'clinic').next;a.equal(s.metal,27);a.ok(shelter.valid(s.shelter));
+ a.ok(shelter.change({...s,metal:0},'build',2,'workshop').error)
+});
+test('power shortages disable production until a generator is added, by slot order',()=>{
+ let s={...zero,metal:200,shelter:shelter.fresh()};
+ for(const [op,i,type] of [['build',1,'clinic'],['upgrade',1],['build',2,'garden'],['expand'],['build',3,'workshop']])s=shelter.change(s,op,i,type).next;
+ let st=shelter.stats(s.shelter);a.deepEqual(st.online,[true,true,false,false,false,false]);a.equal(st.power,4);a.equal(st.used,4);a.equal(st.shield,35);a.equal(st.food,0);
+ s=shelter.change(s,'build',4,'generator').next;st=shelter.stats(s.shelter);
+ a.equal(st.power,8);a.equal(st.used,6);a.equal(st.food,3);a.equal(st.metal,2);
+ s=shelter.change(s,'remove',0).next;st=shelter.stats(s.shelter);a.equal(st.online[2],false);a.equal(st.metal,0)
+});
+test('settling consumes food exactly once per secured run, hunger reduces morale without passive loss',()=>{
+ let s={...zero,metal:25,food:4,shelter:shelter.fresh()};
+ s=shelter.change(s,'build',1,'garden').next;s=shelter.change(s,'build',2,'workshop').next;
+ const next=shelter.settle(s);a.equal(next.food,6);a.equal(next.metal,9);a.equal(next.shelter.day,1);a.equal(next.shelter.morale,74);a.equal(s.food,4);
+ let hungry={...zero,shelter:{...shelter.fresh(),morale:35,mission:'complete'}};
+ hungry=shelter.settle(hungry);a.equal(hungry.food,0);a.equal(hungry.shelter.morale,23);a.equal(hungry.shelter.last.fed,0);
+ a.equal(shelter.settle(zero),zero)
+});
+test('malformed shelter extension is isolated from legacy resources',()=>{
+ let s={...zero,metal:89,level:4,shelter:{...shelter.fresh(),rooms:[{},null,null,null,null,null]}};
+ a.ok(b.valid(s));a.equal(shelter.valid(s.shelter),false);a.equal(shelter.get(s).rooms[0].type,'generator');
+ a.equal(shelter.change(s,'build',1,'dorm').next.metal,83)
+});
+test('acceleration, braking, reverse and collision remain bounded',()=>{
+ let p={x:5,y:5};const mover=(p,dx,dy)=>b.move(p,dx,dy,[]);
+ const early=shelter.motion(p,1,0,1/60,mover);
+ for(let i=0;i<30;i++)shelter.motion(p,1,0,1/60,mover);
+ a.ok(early<.03&&p.vx>2.9);
+ const previous=p.vx;shelter.motion(p,-1,0,1/60,mover);a.ok(p.vx<previous&&p.vx>0);
+ for(let i=0;i<35;i++)shelter.motion(p,0,0,1/60,mover);a.equal(p.vx,0);a.equal(p.vy,0);
+ let q={x:6,y:4};const h=shelter.fresh(),walls=shelter.obstacles(h,0);
+ q={x:2.2,y:4};for(let i=0;i<60;i++)shelter.motion(q,1,-1,1/60,(p,dx,dy)=>shelter.move(p,dx,dy,walls));
+ a.ok(shelter.free(q,walls)&&q.y>=3.3)
+});
+test('indoor scene freezes field, accepts movement and pauses/resumes without resetting loot',()=>{
+ const {run,el}=game();
+ run('loot.metal=9;world.relay.phase="charging";world.relay.time=1;enterBunker()');a.equal(run('engine.id'),'bunker');
+ run('keys.KeyD=true;for(let i=0;i<60;i++)simulateInside(1/60);keys={};tick(.02)');
+ a.ok(run('inside.player.x>3'));a.equal(run('world.relay.time'),1);a.equal(run('loot.metal'),9);
+ a.ok(el.fire.hidden&&el.reload.hidden&&el.base.hidden);
+ el.pause.onclick();a.equal(run('engine.id'),'pause');el.resume.onclick();a.equal(run('engine.id'),'bunker');
+ run('leaveBunker()');a.equal(run('loot.metal'),9);a.equal(run('world.relay.time'),1);a.ok(!el.fire.hidden)
+});
+test('build dialog stores permanent rooms and never traps player inside a newly placed module',()=>{
+ const {run,el,db}=game();
+ run('commit({...s,metal:60,food:10});enterBunker();Object.assign(inside.player,Shelter.slots[1]);interact()');
+ a.equal(run('engine.id'),'bunkerPanel');a.match(el.shelterHeading.textContent,/Bauplatz 2/);
+ el.roomChoice1.onclick();a.equal(run('engine.id'),'bunker');a.equal(b.load(db).shelter.rooms[1].type,'garden');
+ a.ok(run('Shelter.free(inside.player,Shelter.obstacles(Shelter.get(s),0))'));
+ a.equal(b.load(db).metal,52);el.roomChoice1.onclick();a.equal(b.load(db).metal,52);
+ run('Object.assign(inside.player,{x:10,y:6.25});interact()');
+ a.equal(run('engine.id'),'bunkerPanel');el.roomChoice0.onclick();a.ok(b.load(db).shelter.expanded);
+ run('interact()');a.equal(run('inside.floor'),1);run('Object.assign(inside.player,{x:10,y:6.25});interact()');a.equal(run('inside.floor'),0)
+});
+test('failed save keeps room and resources intact',()=>{
+ const {run,el,db}=game();
+ run('commit({...s,metal:60});enterBunker();Object.assign(inside.player,{x:6,y:3.5});interact()');
+ db.setItem=()=>{throw Error('quota')};el.roomChoice1.onclick();
+ a.equal(run('s.metal'),60);a.equal(run('s.shelter.rooms[1]'),null);a.equal(run('engine.id'),'bunkerPanel');a.match(el.shelterError.textContent,/Speichern fehlgeschlagen/)
+});
+test('rescue spawn is clear on 50 maps and no rescue duplicates after recruitment',()=>{
+ for(let seed=47;seed<97;seed++){
+  const w=b.world(seed),h={...shelter.fresh(),mission:'search'};shelter.prepareRescue(w,h);
+  a.ok(b.free(w.rescue,w.walls,.23));const r=w.rescue;shelter.prepareRescue(w,h);a.equal(w.rescue,r)
+ }
+ const s=shelter.settle({...zero,shelter:{...shelter.fresh(),mission:'search'}},true);
+ a.equal(s.shelter.mission,'complete');a.equal(shelter.people(s.shelter),2);
+ const w=b.world(47);shelter.prepareRescue(w,s.shelter);a.equal(w.rescue,undefined)
+});
+test('full non-combat expedition: take request, walk to chest, escort Ivo, return and secure',()=>{
+ const {run,el,db}=game();
+ // Steer continuously with the same analog inputs used by the joystick, not teleports.
+ const go=(x,y,inside=false)=>run(`(()=>{const target={x:${x},y:${y}},actor=${inside?'inside.player':'p'};
+  for(let i=0;i<900&&BZ.dist(actor,target)>.6;i++){
+   const dx=target.x-actor.x,dy=target.y-actor.y,k=Math.max(.001,Math.hypot(dx-dy,dx+dy));
+   joy=[(dx-dy)/k,(dx+dy)/k];${inside?'simulateInside':'simulate'}(1/60)
+  }
+  joy=[0,0];for(let i=0;i<12;i++)${inside?'simulateInside':'simulate'}(1/60);
+  return BZ.dist(actor,target)})()`);
+ el.enterBunker.onclick();a.ok(go(5,6.4,true)<1);
+ run('interact()');a.equal(run('engine.id'),'bunkerPanel');a.match(el.shelterHeading.textContent,/Mara/);
+ el.roomChoice0.onclick();a.equal(b.load(db).shelter.mission,'search');
+ a.ok(go(2,6.3,true)<1);run('interact()');a.equal(run('engine.id'),'game');
+ a.ok(go(10.7,7.1)<1);run('interact()');a.equal(run('engine.id'),'loot');el.scrap.onclick();
+ a.ok(go(12.45,5.55)<1);a.ok(run('loot.food>=1'));run('interact()');a.ok(run('world.rescue.found'));
+ a.ok(go(8,8)<1);run('for(let i=0;i<100;i++)simulate(1/60)');
+ a.ok(run('Shelter.ready(world,p)'));a.equal(run('gun.ammo'),12);a.ok(run('p.hp>0'));
+ run('secure()');a.equal(b.load(db).shelter.mission,'complete');a.equal(b.load(db).runs,1);
+ a.equal(run('world.rescue'),undefined);a.equal(run('loot.metal'),0);
+ el.enterBunker.onclick();a.equal(run('inside.npcs.length'),2);
+ a.equal(run('inside.npcs[1].id'),1)
+});
+test('death during rescue preserves accepted mission, makes Ivo available again',()=>{
+ const {run}=game();run('commit({...s,shelter:{...Shelter.fresh(),mission:"search"}});reset();world.rescue.found=true;p.hp=0;simulate(1/60)');
+ a.equal(run('s.shelter.mission'),'search');a.equal(run('world.rescue.found'),false)
+});
+test('supply request pays once per expedition and conserves stored resources',()=>{
+ let s={...zero,food:12,shelter:{...shelter.fresh(),mission:'complete'}};
+ s=shelter.change(s,'request').next;a.equal(s.food,8);a.equal(s.metal,3);a.equal(s.shelter.morale,90);
+ a.ok(shelter.change(s,'request').error);s=shelter.settle(s);a.ok(shelter.change(s,'request').next)
+});
+test('residents patrol continuously without entering module colliders or teleporting between floors',()=>{
+ const h={...shelter.fresh(),mission:'complete',expanded:true};
+ for(const floor of [0,1]){
+  const a0=shelter.create(h,floor);a.equal(a0.npcs.length,1);a.equal(a0.npcs[0].id,floor);
+  const old={...a0.npcs[0]};
+  for(let i=0;i<900;i++){shelter.advance(a0,h,0,0,1/60);a.ok(shelter.free(a0.npcs[0],shelter.obstacles(h,floor)))}
+  a.ok(b.dist(old,a0.npcs[0])>.1)
+ }
+});
+test('ventilation fades in only inside the bunker and follows the effects control',()=>{
+ const values=[],sliders={music:{value:55},fx:{value:72}};
+ class AC{
+  constructor(){this.currentTime=0;this.state='running';this.sampleRate=64}
+  createGain(){const i=values.length;values.push(0);return {connect(){},gain:{setTargetAtTime(v){values[i]=v}}}}
+  createBuffer(){return {getChannelData:()=>new Float32Array(64)}}
+  createBiquadFilter(){return {frequency:{},Q:{},connect(){}}}
+  resume(){return Promise.resolve()}
+  decodeAudioData(){return Promise.resolve({})}
+  createBufferSource(){return {connect(){},start(){}}}
+ }
+ const sound=vm.runInNewContext(read('audio.js')+';Score',{window:{AudioContext:AC,addEventListener(){}},fetch:async()=>({arrayBuffer:async()=>[]}),document:{getElementById:id=>sliders[id],addEventListener(){}}});
+ sound.setup();sound.unlock();a.equal(values[1],0);
+ sound.change('bunker');a.ok(values[1]>.08);a.ok(values[2]>0);a.equal(values[3],0);
+ sliders.fx.value=0;sliders.fx.oninput();a.equal(values[0],0);
+ sound.change('field');a.equal(values[1],0)
 });

@@ -1,6 +1,6 @@
 'use strict';
 const Score=(()=>{
- let ctx,bus,noise,mode='menu',music=.55,fx=.72;
+ let ctx,bus,noise,vent,mode='menu',music=.55,fx=.72;
  const layers={};
  function sync(){
   if(!ctx)return;
@@ -9,7 +9,8 @@ const Score=(()=>{
    const value=mode==='silent'?0:name==='raid'?(mode==='danger'?.79:0):mode==='danger'?0:mode==='menu'?.81:mode==='field'?.52:.24;
    layers[name].gain.setTargetAtTime(music*value,now,mode==='danger'?.19:.37)
   }
-  bus.gain.setTargetAtTime(fx,now,.025)
+  bus.gain.setTargetAtTime(fx,now,.025);
+  if(vent)vent.gain.setTargetAtTime(mode==='bunker'?.095:0,now,.24)
  }
  function change(next){if(mode!==next){mode=next;sync()}}
  function unlock(){
@@ -20,6 +21,12 @@ const Score=(()=>{
    bus=ctx.createGain();bus.connect(ctx.destination);
    noise=ctx.createBuffer(1,ctx.sampleRate,ctx.sampleRate);
    const data=noise.getChannelData(0);for(let i=0;i<data.length;i++)data[i]=Math.random()*2-1;
+   if(typeof ctx.createBiquadFilter==='function'){
+    // A soft low-passed ventilation loop, on the effects bus (not music).
+    const fan=ctx.createBufferSource(),filter=ctx.createBiquadFilter();vent=ctx.createGain();
+    fan.buffer=noise;fan.loop=true;filter.type='lowpass';filter.frequency.value=185;filter.Q.value=.8;
+    vent.gain.value=0;fan.connect(filter);filter.connect(vent);vent.connect(bus);fan.start()
+   }
    for(let name of ['nord','raid']){
     const g=ctx.createGain();g.gain.value=0;g.connect(ctx.destination);layers[name]=g;
     fetch('./'+name+'.mp3').then(r=>r.arrayBuffer()).then(data=>ctx.decodeAudioData(data)).then(buffer=>{
@@ -49,6 +56,7 @@ const Score=(()=>{
    case 'hurt':tone(338,41,.36,.4);tone(1400,270,.29,.35,0,'noise');break;
    case 'warn':tone(115,266,.27,.12,0,'triangle');break;
    case 'wall':tone(2750,950,.11,.075);break;
+   case 'hatch':tone(800,140,.34,.22,0,'noise');tone(160,59,.29,.12,.08,'triangle');break;
    case 'step':tone(1740,330,.167,.113,0,'noise');break;
    case 'reload':case 'ready':tone(4600,570,.146,.36,0,'noise');tone(610,199,.09,.15,k==='reload'?.236:.044,'triangle');break;
    case 'drone':tone(1190,187,.165,.18);break;

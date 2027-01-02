@@ -255,7 +255,7 @@ const drawScene=(()=>{
    g.save();g.globalAlpha=blast.left/.32;glow(x,y,2.1,'#ff5521');oval('#ffe090cf',x,y,1.34,.67);g.restore()
   }
   imprints(p,X,Y,t);
-  const objects=[...world.walls,...world.items,...world.enemies.filter(e=>e.hp>0),p].filter(o=>Math.abs(X(o.x,o.y))<W/S/2+2&&Math.abs(Y(o.x,o.y))<H/S/2+4).sort((a,b)=>a.x+a.y-b.x-b.y);
+  const objects=[...world.walls,...world.items,...world.enemies.filter(e=>e.hp>0),...(world.rescue?[world.rescue]:[]),p].filter(o=>Math.abs(X(o.x,o.y))<W/S/2+2&&Math.abs(Y(o.x,o.y))<H/S/2+4).sort((a,b)=>a.x+a.y-b.x-b.y);
   for(const o of objects)if(o.kind){
    const x=X(o.x,o.y),y=Y(o.x,o.y);
    const radius=o.kind==='bunker'?1.99:o.kind==='tree'?o.h*.8:.82;
@@ -278,6 +278,10 @@ const drawScene=(()=>{
     poly('#354c61',-.66,0,-.42,-.56,.25,-.68,.61,-.23,.49,.11,0,.28);
     poly('#526b7a',-.66,0,-.42,-.56,.11,-.32,0,.28);
     poly('#bdd2da',-.56,-.32,-.36,-.63,.2,-.75,.55,-.39,.12,-.25,-.25,-.42)
+   }else if(o===world.rescue){
+    if(!o.found){oval('#58dfff45',0,0,.64,.31);glow(0,-.55,.65,'#71e8ff40')}
+    if(typeof drawResident!=='undefined')drawResident(g,images,{...o,id:1},t,1.98);
+    g.font='bold .25px system-ui';g.textAlign='center';g.fillStyle='#061521d9';g.fillRect(-.62,-1.62,1.24,.32);g.fillStyle='#a1f3ff';g.fillText('IVO',0,-1.38);
    }else if(o.type)crate(o,t,o===active);
    else{
     if(o.wind>0){oval('#ff3d3066',0,0,1.06,.53);glow(0,-.67,.93,'#ff5831a2')}
@@ -302,11 +306,11 @@ const drawScene=(()=>{
   g.restore();rect(fog,0,0,W,H);
   for(let [a,b,c] of flakes)oval('#ecfcff77',((a*W+t*9*c)%W),(b*H+t*(9+17*c))%H,c+ .4,c+.4);
   if(world.relay&&loot){
-   const q=Supply.marker(world,p,loot);
+   const q=world.rescue?(world.rescue.found?null:world.rescue):Supply.marker(world,p,loot);
    if(q&&BZ.dist(p,q)>1.39){
     const dx=X(q.x,q.y),dy=Y(q.x,q.y);
     g.save();g.translate(W/2,H*.585);g.rotate(Math.atan2(dy,dx));g.translate(Math.min(Math.hypot(dx,dy)*S*.71,Math.min(W,H)*.261),0);
-    poly('#36221d',13,0,-8,-10,-4,0,-8,10);poly('#ffbe59',9,0,-5,-7,-2,0,-5,7);g.restore()
+    poly('#36221d',13,0,-8,-10,-4,0,-8,10);poly(q===world.rescue?'#76eaff':'#ffbe59',9,0,-5,-7,-2,0,-5,7);g.restore()
    }
   }
   if(!BZ.atHome(p)){
