@@ -7,9 +7,9 @@ const Combat=(()=>{
   return {id:Progress.weapons[id]?id:'pistol',bullets:[],impacts:[],ammo:w.mag,reserve:w.reserve===null?null:Math.floor(w.reserve*(bonus?1.5:1)),delay:0,reload:0,kick:0,hit:0,kill:0,threat:0,trail:0,aim:null,bloom:0,shots:0}
  };
  function aim(p,w,stick,g){
-  const range=profile(g).range;
+  const range=profile(g).range,enemies=w.fort?.raid?w.enemies.filter(e=>e.raid):w.enemies;
   if(!stick){
-   const e=BZ.target(p,w.enemies,w.walls,g?Math.max(3,range-.5):6);
+   const e=BZ.target(p,enemies,w.walls,g?Math.max(3,range-.5):6);
    if(!e)return null;
    const d=BZ.dist(p,e)||1;
    return {x:(e.x-p.x)/d,y:(e.y-p.y)/d,enemy:e}
@@ -17,7 +17,7 @@ const Combat=(()=>{
   let x=stick.x+2*stick.y,y=2*stick.y-stick.x,r=Math.hypot(x,y)||1;
   x/=r;y/=r;
   let best=null,score=w.hard?.991:.98;
-  for(const e of w.enemies){
+  for(const e of enemies){
    const d=BZ.dist(p,e);
    if(e.hp<=0||d>range||d<.01)continue;
    const a=((e.x-p.x)*x+(e.y-p.y)*y)/d;
@@ -32,7 +32,7 @@ const Combat=(()=>{
   g.reload=w.reload;return true
  }
  function shoot(g,p,w,loot,stick){
-  if(g.reload>0||g.delay>0||!g.ammo||w.hard&&BZ.atHome(p))return null;
+  if(g.reload>0||g.delay>0||!g.ammo||w.hard&&BZ.atHome(p)&&!w.fort?.raid)return null;
   const a=aim(p,w,stick,g);
   if(!a)return null;
   const spec=profile(g);
@@ -68,11 +68,12 @@ const Combat=(()=>{
    for(let j=0;j<steps;j++){
     b.x+=b.dx*stride;b.y+=b.dy*stride;b.distance+=stride;
     const blocked=!BZ.free(b,w.walls,.015);
-    const foe=!blocked&&w.enemies.find(e=>e.hp>0&&!(b.hit||[]).includes(e)&&BZ.dist(e,b)<.325&&BZ.clear(b,e,w.walls));
+    const foe=!blocked&&w.enemies.find(e=>e.hp>0&&(!w.fort?.raid||e.raid)&&!(b.hit||[]).includes(e)&&BZ.dist(e,b)<.325&&BZ.clear(b,e,w.walls));
     if(!blocked&&!foe&&b.distance<(b.range||7.4))continue;
     let damage=0;
     if(foe){
-     damage=w.hard?Hardship.hitPower(foe,b):b.power;foe.hp=Math.max(0,foe.hp-damage);foe.flash=.13;
+     damage=w.hard?Hardship.hitPower(foe,b):b.power;foe.hp=Math.max(0,foe.hp-damage);foe.flash=.18;
+     if(damage&&w.hard){foe.stagger=Math.max(foe.stagger||0,Math.min(.25,.065*damage));foe.recoil={x:b.dx,y:b.dy};BZ.move(foe,b.dx*Math.min(.19,damage*.068),b.dy*Math.min(.19,damage*.068),w.walls)}
      g.hit=.157;
      if(!foe.hp){Supply.drop(w,foe);g.kill=.25;sound('kill')}else sound(damage?'hit':'wall')
     }else if(blocked)sound('wall');
@@ -86,7 +87,8 @@ const Combat=(()=>{
   let hurt=false;
   const safe=BZ.atHome(p),sight=typeof Living!=='undefined'?Living.conditions(w.life).enemySight:10;
   for(const e of w.enemies){
-   if(e.hp<=0)continue;
+   if(e.hp<=0||e.raid||w.fort?.raid)continue;
+   e.stagger=Math.max(0,(e.stagger||0)-dt);
    e.flash=Math.max(0,(e.flash||0)-dt);
    if(safe){e.wind=0;e.aimAt=null;if(w.hard&&e.tactics)Hardship.retreat(w,e,dt);continue}
    const d=BZ.dist(p,e),hard=!!(w.hard&&e.tactics),heavy=e.variant==='guard'||!hard&&e.max>=5,ranged=e.variant==='shooter',runner=e.variant==='runner';
@@ -101,9 +103,10 @@ const Combat=(()=>{
      e.aimAt=null;
      if(canHit){
       const damage=hard?(ranged?24:runner?17:heavy?33:20)+(w.hard.risk-1)*3:ranged?17:runner?10:heavy?25:14,absorb=Math.min(loot.shield,damage);
-      loot.shield-=absorb;p.hp-=damage-absorb;hurt=true;sound('hurt')
+      loot.shield-=absorb;p.hp-=damage-absorb;if(damage>absorb)p.stagger=.24;hurt=true;sound('hurt')
      }
     }
+   }else if(e.stagger>0){continue
    }else if(!e.cool&&(ranged?d<(hard?6:5.1):d<(hard?1.12:.99))&&BZ.clear(p,e,w.walls)){
     e.wind=hard?(ranged?.72:heavy?.50:runner?.27:.32):(ranged?.85:heavy?.55:.34);if(ranged)e.aimAt={x:p.x,y:p.y};sound('warn')
    }else if(hard){Hardship.chase(w,e,p,dt,sight)}else if(!ranged||d>4.1)BZ.pursue(e,p,w.walls,dt*(e.variant==='runner'?2.15:heavy?1.06:1.57))

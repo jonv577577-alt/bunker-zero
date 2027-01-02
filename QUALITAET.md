@@ -1,4 +1,4 @@
-# BUNKER ZERO · Qualitätsstand 012
+# BUNKER ZERO · Qualitätsstand 013
 
 Ziel sind mindestens 90 von 100 Punkten je Bereich. Die Ergebnisse unten dokumentieren die Testabdeckung. Eine bestandene Funktionsprüfung ist keine Punktbewertung. Die Beurteilung durch Spieler und die Messung auf dem Zielgerät stehen aus.
 
@@ -8,13 +8,13 @@ Ziel sind mindestens 90 von 100 Punkten je Bereich. Die Ergebnisse unten dokumen
 | Spielspaß | 90/100 | Funkauftrag und neuer vollständiger Rettungsdurchlauf mit Nahrung, Begleitung, Rückkehr und Sicherung ohne Schüsse simuliert. | Fremdtests mit neuen Spielern, Frust und Wiederholungen auswerten. |
 | Steuerung | 90/100 | Abbruch von Berührungen, Pause, Startmenü in sechs Bildschirmgrößen, Zielrichtung, Beschleunigung, Bremsung, Richtungswechsel, Innenraumkollisionen geprüft. | Zwei Daumen, Displayausschnitt, Eingabeverzögerung und Drehung unter iOS. |
 | Kampf | 90/100 | Deckung, Geschossflug, Nachladen, Schutz und Ausweichen geprüft. | Zielhilfe und Feindstärke in mehreren echten Runden abstimmen. |
-| Basenbau | 90/100 | Sieben bisherige Außenstufen plus zwei begehbare Etagen, sechs wählbare Bauplätze, fünf Raumtypen mit zwei Stufen, Stromverteilung, Demontage, Versorgungsfortschritt getestet. | Freies Platzieren außerhalb der sechs Bauplätze, Reparatur, Basisraids fehlen. |
+| Basenbau | 90/100 | Sieben bisherige Außenstufen plus zwei begehbare Etagen, sechs wählbare Bauplätze, fünf Raumtypen mit zwei Stufen, Stromverteilung, Demontage, Versorgungsfortschritt getestet. | 013: frei wählbare Außenrasterfelder, vier Bauteile, Schäden, Reparatur und zwei Angriffswellen geprüft. Weitere Etagen und komplexere Energieverteilung fehlen. |
 | Langzeitmotivation | 90/100 | 50 Karten mit überprüfter Beuteverteilung und Rettungsposition. Zwei Missionen, Bewohner, tägliche Versorgung und wiederkehrender Vorratsauftrag. | Weitere verzweigte Missionen, zusätzliche Basisinhalte und Langzeittests. |
 | Musik und Ton | 90/100 | Zwei Musikschleifen, Ereigniseffekte, neue Schacht-Effekte und Lüftungsgeräusch im Bunker. Lautstärkeregelung und Wechsel per Audio-Mock geprüft. | Lautsprecher, Kopfhörer, Stummschaltung und Unterbrechungen auf iOS prüfen. |
 | Performance | 90/100 | Gleiche Simulationsschritte bei simulierten 30, 60 und 120 Bildern pro Sekunde. | Tatsächliche Bildzeiten, Energie und Speicher über 20 Minuten messen. |
 | Multiplayer und Sprachchat | 90/100 | Solo-Modus vorhanden. | Netzwerkbetrieb, Server, Sprachchat, Stummschalten und Melden fehlen. |
 | Datensicherheit | 90/100 | Lokales Backup, ungültige Daten, Überlauf, fehlgeschlagenes Speichern sowie Erhalt des alten Schema-1-Lagers, Ausbau- und Auftrags-Speicher geprüft. | Gerätewechsel und Verlust lokaler Daten sind nicht abgesichert. |
-| Updates | 90/100 | Offline-Abruf aller Spielressourcen bei simuliertem Netzausfall geprüft. | Upgrade 010 → 012 und Offline-Neustart auf installiertem iPhone prüfen. |
+| Updates | 90/100 | Offline-Abruf aller Spielressourcen bei simuliertem Netzausfall geprüft. | Upgrade 012 → 013 und Offline-Neustart auf installiertem iPhone prüfen. |
 
 ## Tests der Version 008
 
@@ -50,9 +50,16 @@ Zwei reproduzierte Verläufe auf der ersten Karte unterscheiden sich im Verhalte
 - In einem kontrollierten Simulationstest mit vier tatsächlichen taktischen Gegnern der höchsten Risikostufe endet stationäres Dauerfeuer mit schwerer Verwundung oder Tod; ein einzelner schneller Gegner kann weiterhin durch rechtzeitiges Ausweichen umgangen werden. Die vollständige nichtkämpfende Rettungsmission bleibt mit analoger Steuerung erfolgreich.
 - Der kombinierte Stand enthält sämtliche Änderungen 011 und 012. Keine Live-Geräteprüfung auf Jonas' iPhone, keine echte Langzeitbewertung der Balance. Ein eigenständiger frei platzierbarer Basisbau, umfangreiche Raids und Multiplayer fehlen weiterhin.
 
+## Tests der Version 013
+
+- 103 automatisierte Tests und 9 ältere Assertions bestanden. 14 neue Prüfungen zu Bauteilen, blockierten Rasterpositionen, sicheren Wegen, physischen Türen, Reparaturen, Strom, unterbrochenen Angriffen, tatsächlicher Niederlage ohne Verteidigung, Angriffen auf Bauteile, Spielerkollision, UI-Transaktionen, Gebäude-/Kampfsimulation, Last, Verletzung, Kameravorlauf und persistenter automatischer Warnung. Alte Regressionstests und Offline-Abhängigkeiten weiterhin bestanden.
+- Reproduzierbarer Kampfsimulationsdurchlauf: vorbereiteter Verteidiger mit Sturmkarabiner, Stufe 3 und sechs platzierten Teilen übersteht beide Wellen mit 85 % Bunkerstruktur und 120 LP; 4 Schuss im aktuellen Magazin, 0 Reserve. Ein unverteidigter Angriff endet mit Strukturschaden und Niederlage. Das sind deterministische Simulationen, keine menschlichen Playtests.
+- Sechs eigene Blender-Renderings für die Außenverteidigung (Barrikade, Tor geschlossen/offen, Impulsfeld, Flutlicht, Trümmer) als WebP-Atlas erstellt. Oberflächen- und Angriffsszene mit echten Assets bei 896×414 gerendert und visuell geprüft. Sanfter Kameravorlauf, Rückstoß und Trefferreaktion integriert.
+- Offline-Cache aktualisiert. Weitere echte iPhone-Tests nötig. Noch kein vollständig freier Bau in der gesamten Karte, keine zusätzlichen Multiplayer-Basen oder serverseitige/offline Raids.
+
 ## Nächste Prüfungen / Erweiterungen
 
-1. Installation und Test des 012-Updates auf einem iPhone: Zweifingersteuerung, Raumdialoge, Leistung, Audio, Drehung und Flugmodus.
-2. Bunker-Bauteile für Türen, Barrikaden, Schäden und Reparatur, Basisverteidigung mit verschiedenen Gegnerwellen.
+1. Installation und Test des 013-Updates auf einem iPhone: Zweifingersteuerung, Raumdialoge, Leistung, Audio, Drehung und Flugmodus.
+2. Mehr Innenräume, Inventar, Rüstung, Waffenaufsätze, komplexere Herstellung und Ausbau des Verteidigungssystems.
 3. Mehr Aufgaben in neuen Regionen, Handel und Bewohnerrollen. Kampf mit Rückstoß, Feindverhalten und Animationen verbessern.
 4. Multiplayer und Sprachchat benötigen Serverarchitektur und Sicherheitskonzept; fehlen weiterhin.

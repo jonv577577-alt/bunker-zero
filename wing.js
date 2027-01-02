@@ -9,7 +9,7 @@ const Wing=(()=>{
   d.cool=Math.max(0,d.cool-dt);
   if(d.shot&&d.shot.until<t)d.shot=null;
   if(d.pick&&d.pick.until<t)d.pick=null;
-  const safe=BZ.atHome(p);
+  const safe=BZ.atHome(p)&&!world.fort?.raid;
   let radius=level>=5?3.15:1.97;
   let goal=null;
   if(!safe){
@@ -27,7 +27,7 @@ const Wing=(()=>{
   d.x+=(dest.x-d.x)*gain;d.y+=(dest.y-d.y)*gain;
   if(safe||d.launch<1)return;
   if(level>=3&&!d.cool){
-   const foe=BZ.target(d,world.enemies.filter(e=>BZ.dist(p,e)<5&&BZ.clear(p,e,world.walls)),world.walls);
+   const foe=BZ.target(d,world.enemies.filter(e=>(!world.fort?.raid||e.raid)&&BZ.dist(p,e)<5&&BZ.clear(p,e,world.walls)),world.walls);
    if(foe){
     d.cool=1.2;d.shot={x:foe.x,y:foe.y,until:t+.14};
     foe.hp=Math.max(0,foe.hp-(level>=6?2:1));

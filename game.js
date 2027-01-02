@@ -6,16 +6,19 @@ let s=BZ.load(store),seed=47+s.runs,world,p,loot,beam=null,hit=0,dir=.4,t=0,paus
 let gun,guns={},sprintOn=false,lastReveal=-1,labTab='research',aimStick=null,origin=null,opened=null,foot=0;
 let encounter=null,encounterOptions=[];
 let inBunker=false,inside=null,panelTarget=null,panelActions=[],bunkerFoot=0;
+let fortCell=40,fortType='wall';
 let keys={},joy=[0,0],stickId=null,fireId=null,expire=0;
 function say(message,seconds=2.2){$('msg').textContent=message;expire=t+seconds}
+if(Fortify.get(s).active){try{const recovered=Fortify.interrupted(s);BZ.save(store,recovered);s=recovered}catch{}}
 function reset(){
   const v=Progress.get(s),stamina=Progress.hasTech(v,'stamina')?150:100;
-  p={...BZ.home,hp:100+BZ.armor(s.level),vx:0,vy:0,stamina,maxStamina:stamina,hunger:100,treatment:0};
+  p={...BZ.home,hp:100+BZ.armor(s.level),vx:0,vy:0,stamina,maxStamina:stamina,hunger:100,treatment:0,stagger:0};
   loot={metal:0,food:0,cell:0,shield:0,ammo:0,speed:0,fiber:0,parts:0,data:0};
   guns={pistol:Combat.make('pistol',Progress.hasTech(v,'ammo'))};if(v.equip!=='pistol')guns[v.equip]=Combat.make(v.equip,Progress.hasTech(v,'ammo'));gun=guns[v.equip];
-  world=Regions.create(seed,v.region);for(const cell of v.explored[v.region])world.visited.add(cell);Supply.prepare(world,seed);Hardship.prepare(world,s);Living.create(world,seed,s);encounter=null;
+  world=Regions.create(seed,v.region);for(const cell of v.explored[v.region])world.visited.add(cell);Supply.prepare(world,seed);const sites=world.items.map(o=>({x:o.x,y:o.y}));Hardship.prepare(world,s);Living.create(world,seed,s);encounter=null;
   if(world.region==='north')Shelter.prepareRescue(world,Shelter.get(s));
-  loot.shield=Shelter.stats(Shelter.get(s)).shield+(Progress.hasTech(v,'weave')?15:0)+Living.perks(s).shield;
+  Fortify.prepare(world,s,sites);
+  loot.shield=Shelter.stats(Shelter.get(s),Fortify.get(s).core).shield+(Progress.hasTech(v,'weave')?15:0)+Living.perks(s).shield;
   drone=Wing.create(p,s.level);buildTime=-10;beam=null;hit=0;sprintOn=false;lastReveal=-1
 }
 reset();
@@ -24,19 +27,20 @@ function commit(next){
   try{BZ.save(store,next);s=next;return true}catch{say('Speichern fehlgeschlagen. Beute bleibt erhalten.');return false}
 }
 function secure(){
-  if(engine.id!=='game'||!BZ.atHome(p))return;
+  if(engine.id!=='game'||!BZ.atHome(p)||Fortify.locked(world))return;
+  if(world.fort?.warning<=0&&Fortify.available(s,world,p)){startRaid(true);return}
   const rescued=Shelter.ready(world,p);
   if(world.rescue?.found&&!rescued)return say('Warte, bis Ivo den Bunker erreicht hat.');
   if(!(loot.metal||loot.food||loot.fiber||loot.parts||loot.data)&&!rescued&&!world.contract.done&&!Living.pending(world)&&!Hardship.pending(world))return say('Sammle zuerst Beute oder Rohstoffe.');
   let next;
-  try{next=Hardship.secure(Living.secure(Progress.secure(Shelter.settle(BZ.extract(s,loot),rescued),loot,world),world),world)}catch{return say('Lager voll. Beute bleibt erhalten.')}
+  try{next=Hardship.secure(Living.secure(Progress.secure(Shelter.settle(BZ.extract(warningSnapshot(s),loot),rescued),loot,world),world),world)}catch{return say('Lager voll. Beute bleibt erhalten.')}
   if(commit(next)){
     say(rescued?'Ivo gerettet · Er lebt jetzt im Bunker.':world.contract.done?'Auftrag und Rohstoffe gesichert · Forschung verfügbar':'Gesichert · '+loot.metal+' Metall · '+loot.food+' Nahrung · '+resourceText(loot));
     Score.cue('secure');seed++;reset()
   }
 }
 function upgrade(){
-  if(engine.id!=='game'||!BZ.atHome(p))return;
+  if(engine.id!=='game'||!BZ.atHome(p)||Fortify.locked(world))return;
   if(s.level>=7)return say('Bunker vollständig ausgebaut');
   const cost=Hardship.costLevel(s.level);if(s.metal<cost)return say('Noch '+(cost-s.metal)+' Metall im Lager nötig');
   let next={...s,metal:s.metal-cost,level:s.level+1};
@@ -50,7 +54,7 @@ function heal(){
  if(engine.id!=='game')return;
  const max=100+BZ.armor(s.level);
  if(p.hp>=max)return say('Gesundheit voll',1);
- if(!BZ.atHome(p)){
+ if(!BZ.atHome(p)||Fortify.active(world)){
   if(p.treatment)return say('Behandlung läuft · Stillhalten',1);
   if(loot.food<3)return say('Im Feld brauchst du 3 Nahrung im Rucksack');
   if(Math.hypot(p.vx,p.vy)>.25||fireId!==null||keys.Space)return say('Zum Heilen stillstehen');
@@ -79,7 +83,7 @@ function treat(dt){
 }
 function fire(){
  if(engine.id!=='game')return;
- if(BZ.atHome(p)){if(t>expire)say('Sicherheitszone · Erst den Bunkerbereich verlassen',1);return}
+ if(BZ.atHome(p)&&!Fortify.active(world)){if(t>expire)say('Sicherheitszone · Erst den Bunkerbereich verlassen',1);return}
  const a=Combat.shoot(gun,p,world,loot,aimStick);
  if(!a){
   if(!gun.ammo&&!gun.reload&&gun.reserve===0){if(t>expire)say('Keine Munition · Mit Waffe zur K-12 wechseln',2)}else if(!gun.delay&&!gun.reload&&!aimStick&&t>expire)say('Kein Ziel · Zum freien Zielen ziehen',.66);
@@ -92,6 +96,13 @@ function fire(){
 function interact(){
  if(engine.id==='bunker')return useInterior();
  if(engine.id!=='game')return;
+ const door=Fortify.nearestDoor(world,p);
+ if(door){
+  if(Fortify.active(world)){if(Fortify.toggleDuringRaid(world,s,p,door.cell)){Score.cue('hatch');say(door.open?'Tor geschlossen':'Tor geöffnet')}else say('Torbereich besetzt');return}
+  const change=Fortify.change(s,world,p,'toggle',door.cell);
+  if(change.next&&commit(change.next)){Fortify.sync(world,s);Score.cue('hatch');say(change.msg)}else say(change.error||'Speichervorgang fehlgeschlagen');return
+ }
+ if(Fortify.active(world))return;
  if(Shelter.nearRescue(world,p)){
   if(loot.food>0)loot.food--;
   else if(s.food>0){if(!commit({...s,food:s.food-1}))return}
@@ -150,7 +161,7 @@ function showInfo(help){
 }
 engine.onChange=id=>{
  releaseAll();paused=id!=='game'&&id!=='bunker';
- $('spoils').hidden=id!=='loot';$('shelterPanel').hidden=id!=='bunkerPanel';$('labPanel').hidden=id!=='lab';$('atlasPanel').hidden=id!=='atlas';$('encounterPanel').hidden=id!=='encounter';
+ $('fortPanel').hidden=id!=='fortPanel';$('spoils').hidden=id!=='loot';$('shelterPanel').hidden=id!=='bunkerPanel';$('labPanel').hidden=id!=='lab';$('atlasPanel').hidden=id!=='atlas';$('encounterPanel').hidden=id!=='encounter';
  Score.change(id==='game'?'field':id==='title'?'menu':(id==='bunker'||id==='bunkerPanel')?'bunker':'low');
  $('start').hidden=id!=='title';$('session').hidden=paused;
  for(const id of ['fire','reload','med','eat','sprint','weaponHud','staminaTrack','hungerTrack'])$(id).hidden=inBunker;
@@ -169,7 +180,7 @@ window.addEventListener('blur',loseFocus);
 document.addEventListener('visibilitychange',()=>{if(document.hidden)loseFocus()});
 window.addEventListener('keydown',e=>{
  if(e.code==='Escape'&&!e.repeat){
-  if(engine.id==='lab'||engine.id==='atlas')closeCommand();else if(engine.id==='bunkerPanel')closeInterior();else if(engine.id==='loot')finish(null);else if(engine.id==='encounter')closeEncounter();else if(engine.id==='help')engine.go('title');
+  if(engine.id==='fortPanel')closeFort();else if(engine.id==='lab'||engine.id==='atlas')closeCommand();else if(engine.id==='bunkerPanel')closeInterior();else if(engine.id==='loot')finish(null);else if(engine.id==='encounter')closeEncounter();else if(engine.id==='help')engine.go('title');
   else pause(!paused);
   return
  }
@@ -179,7 +190,7 @@ window.addEventListener('keydown',e=>{
  if(paused)return;
  if(e.code==='Space')e.preventDefault();
  keys[e.code]=true;if(e.repeat)return;
- if(e.code==='KeyF')interact();if(e.code==='KeyR')loadGun();if(e.code==='Space')fire();if(e.code==='KeyE')secure();if(e.code==='KeyB')upgrade();if(e.code==='KeyH')heal();if(e.code==='KeyJ')eat();if(e.code==='KeyG')enterBunker();if(e.code==='KeyM')openAtlas();if(e.code==='KeyT')openLab();if(e.code==='KeyQ')switchGun()
+ if(e.code==='KeyF')interact();if(e.code==='KeyR')loadGun();if(e.code==='Space')fire();if(e.code==='KeyE')secure();if(e.code==='KeyB')upgrade();if(e.code==='KeyH')heal();if(e.code==='KeyJ')eat();if(e.code==='KeyG')enterBunker();if(e.code==='KeyM')openAtlas();if(e.code==='KeyT')openLab();if(e.code==='KeyQ')switchGun();if(e.code==='KeyV')openFort()
 });
 window.addEventListener('keyup',e=>delete keys[e.code]);
 function steer(e){
@@ -220,7 +231,7 @@ $('weaponSwap').onclick=switchGun;
 $('sprint').onclick=()=>{if(engine.id!=='game')return;sprintOn=!sprintOn;if(p.stamina<1)sprintOn=false;if(sprintOn)$('sprint').classList.add('active');else $('sprint').classList.remove('active')};
 function contractObjective(){const c=world.contract;if(c.done)return 'Auftrag sichern';const q=Regions.marker(world);return q?c.name+' · '+(c.index+1)+'/'+c.steps.length+' · '+q.name:''}
 function hud(){
- const at=BZ.atHome(p),max=100+BZ.armor(s.level);
+ const at=BZ.atHome(p),max=100+BZ.armor(s.level),raid=world.fort?.raid,door=Fortify.nearestDoor(world,p);
  $('bar').style.width=p.hp/max*100+'%';$('bar').style.background=p.hp<35?'#ff7559':'#77ead1';
  const rescue=Shelter.nearRescue(world,p),raw=rescue?null:Supply.nearest(world,p,s.level),relay=world.relay;
  const nearNode=rescue?null:Regions.nearest(world,p),meeting=rescue?null:Living.nearest(world,p),social=meeting&&(!raw||BZ.dist(p,meeting)<BZ.dist(p,raw))&&(!nearNode||BZ.dist(p,meeting)<BZ.dist(p,nearNode))?meeting:null;
@@ -248,23 +259,38 @@ function hud(){
  $('reload').style.color=gun.ammo<=3?'#ff955e':'#fff';
  for(let id in fields)if($(id).textContent!==String(fields[id]))$(id).textContent=fields[id];
  $('base').hidden=!at||!!q||rescue||!!node||!!social;$('upgrade').hidden=s.level>=7;
+ $('fortOpen').hidden=!at||world.region!=='north'||!!raid;
+ if(door){$('interact').hidden=false;$('interact').textContent=door.open?'Tor schließen':'Tor öffnen';$('interact').style.borderColor='#9fd9df'}
+ if(raid){
+  $('base').hidden=true;$('openLab').hidden=true;$('atlasOpen').hidden=true;$('interact').hidden=!door;
+  $('goal').textContent=raid.phase==='warning'?'Angriff in '+Math.max(0,Math.ceil(raid.left))+' s':raid.phase==='between'?'Verstärkung in '+Math.ceil(raid.left)+' s':'Welle '+raid.wave+'/2 · '+world.enemies.filter(e=>e.raid&&e.hp>0).length+' Angreifer · '+Math.ceil(raid.left)+' s';
+  $('worldClock').textContent='Bunkerstruktur '+world.fort.state.core+'%';$('radioHud').textContent='VERTEIDIGUNGSALARM';$('worldClock').style.color='#ffa97b'
+ }else{
+  $('atlasOpen').hidden=false;
+  if(world.fort&&!Fortify.locked(world)&&s.runs>=Fortify.get(s).nextRun&&Fortify.get(s).core>0)$('radioHud').textContent=world.fort.warning>0?'Angriffswarnung · '+Math.ceil(world.fort.warning)+' s':'Angriff erwartet dich am Bunker'
+ }
  if(t>expire&&$('msg').textContent)$('msg').textContent=''
 }
 function simulate(dt){
  if(engine.id!=='game')return;
  t+=dt;hit=Math.max(0,hit-dt);
- const livingNotice=Living.step(world,p,dt);if(livingNotice){say(livingNotice,4);Score.cue('radio')}
+ const warningState=Fortify.warning(world,s,dt);
+ if(warningState?.save)commit(warningSnapshot(s));
+ if(warningState?.seconds===0&&BZ.atHome(p))startRaid(true);
+ p.stagger=Math.max(0,(p.stagger||0)-dt);const raid=Fortify.active(world);
+ const livingNotice=raid?null:Living.step(world,p,dt);if(livingNotice){say(livingNotice,4);Score.cue('radio')}
  const condition=Living.conditions(world.life);Score.weather?.(condition.weather);
  if(beam&&beam.until<t)beam=null;
  const x=joy[0]+(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0),
  y=joy[1]+(keys.KeyS||keys.ArrowDown?1:0)-(keys.KeyW||keys.ArrowUp?1:0);
- const excess=Math.max(0,Progress.weight(loot)-Progress.limit(Progress.get(s))-Living.perks(s).weight);
- const sprint=(sprintOn||keys.ShiftLeft||keys.ShiftRight)&&p.stamina>0&&(x||y)&&!keys.Space&&fireId===null;
+ const weight=Progress.weight(loot),excess=Math.max(0,weight-Progress.limit(Progress.get(s))-Living.perks(s).weight);
+ const sprint=(sprintOn||keys.ShiftLeft||keys.ShiftRight)&&p.stamina>0&&!p.stagger&&(x||y)&&!keys.Space&&fireId===null;
  if(sprint){p.stamina=Math.max(0,p.stamina-dt*(24+Math.min(18,excess*.3))*condition.sprint);if(p.stamina===0){sprintOn=false;$('sprint').classList.remove('active')}}
  else p.stamina=Math.min(p.maxStamina,p.stamina+dt*(p.hunger<25?7:15));
- const moved=Shelter.motion(p,x,y,dt,(actor,dx,dy)=>BZ.move(actor,dx,dy,world.walls),(sprint?4.7:3)*Math.max(.62,1-excess*.012)*(p.hunger===0?.83:1)*(gun.reload>0?.78:fireId!==null||keys.Space||gun.delay>0?.69:1));foot+=moved;
- if(!BZ.atHome(p)){p.hunger=Math.max(0,p.hunger-dt*(sprint?.60:.29));if(!p.hunger)p.hp-=dt*.9}
- Hardship.advance(world,p,dt,moved>.002||gun.threat>0);
+ const moved=Shelter.motion(p,x,y,dt,(actor,dx,dy)=>Fortify.movePlayer(actor,dx,dy,world),(sprint?4.7:3)*(1-Math.min(.12,weight*.0025))*Math.max(.62,1-excess*.012)*(p.hunger===0?.83:1)*(p.hp<30?.80:1)*(p.stagger?.52:1)*(gun.reload>0?.78:fireId!==null||keys.Space||gun.delay>0?.69:1));foot+=moved;
+ if(!BZ.atHome(p)||raid){p.hunger=Math.max(0,p.hunger-dt*(sprint?.60:.29));if(!p.hunger)p.hp-=dt*.9}
+ if(!raid)Hardship.advance(world,p,dt,moved>.002||gun.threat>0);
+ if(raid){simulateRaid(dt,moved);return}
 
  if(t-lastReveal>.22){Regions.reveal(world,p,Progress.hasTech(Progress.get(s),'optics'),condition.reveal);lastReveal=t}
  const result=Regions.advance(world,p,loot,dt,guns);if(result){say(result.message,3);if(result.complete)Score.cue('supply')}
@@ -298,23 +324,48 @@ function simulate(dt){
  Wing.advance(drone,s.level,p,world,dt,t);
  if(drone?.shot&&drone.shot!==lastShot)Score.cue('drone')
 }
+function simulateRaid(dt,moved){
+ if(world.fort.raid.phase!=='done'){
+  if(foot>.88){Score.cue('step');foot=0}
+  if(!beam&&Math.hypot(p.vx,p.vy)>.055)dir=Math.atan2(p.vx+p.vy,p.vx-p.vy);
+  for(const g of Object.values(guns))Combat.step(g,p,world,dt,g===gun?Score.cue:()=>{});
+  gun.aim=Combat.aim(p,world,aimStick,gun);if(aimStick)dir=Math.atan2(aimStick.y,aimStick.x);
+  if(keys.Space||fireId!==null)fire();
+  const before=p.hp,result=Fortify.advance(world,s,p,loot,dt,Score.cue);
+  if(p.hp<before)hit=.34;
+  const raid=world.fort.raid;
+  if(raid.damage!==(raid.savedDamage||0)){
+   if(commit({...s,fortify:Fortify.snapshot(world.fort.state)}))raid.savedDamage=raid.damage
+  }
+  if(result?.notice)say(result.notice,4);
+  Wing.advance(drone,s.level,p,world,dt,t);treat(dt);Score.change('danger')
+ }
+ const r=world.fort.raid;if(r.phase!=='done')return;
+ const dead=p.hp<=0,next=Fortify.finish(dead?Hardship.loss(s):s,world,r.success&&!dead);
+ if(!commit(next))return;
+ world.enemies=world.enemies.filter(e=>!e.raid);world.fort.raid=null;
+ Fortify.sync(world,s);
+ if(dead){seed++;reset()}
+ say(r.success&&!dead?'Angriff abgewehrt · Belohnung gesichert':'Bunker beschädigt · Reparaturen erforderlich',5);Score.cue(r.success?'secure':'hurt')
+}
 function renderGame(){
  drawScene({p,world,level:s.level,t,beam,hit,dir,walk:Math.hypot(p.vx,p.vy)>.055,drone,buildTime,gun:{...gun,bullets:Object.values(guns).flatMap(g=>g.bullets),impacts:Object.values(guns).flatMap(g=>g.impacts)},loot,manual:!!aimStick})
 }
 function tick(dt){
  if(paused)return;
  engine.viewport(innerWidth,innerHeight,devicePixelRatio);
- if(inBunker){simulateInside(dt);hudInterior();drawShelter(inside,Shelter.get(s))}else{simulate(dt);hud();renderGame()}
+ if(inBunker){simulateInside(dt);hudInterior();drawShelter(inside,Shelter.get(s),Fortify.get(s).core)}else{simulate(dt);hud();renderGame()}
 }
 // The surface expedition freezes while underground. Only permanent base actions write the save.
 function enterBunker(){
- if(engine.id!=='game'||!BZ.atHome(p))return;
+ if(engine.id!=='game'||!BZ.atHome(p)||Fortify.locked(world))return;
+ if(world.fort?.warning<=0&&Fortify.available(s,world,p)){startRaid(true);return}
  if(!Shelter.valid(s.shelter)&&!commit({...s,shelter:Shelter.fresh()}))return;
  inBunker=true;inside=Shelter.create(Shelter.get(s));engine.go('bunker');Score.cue('hatch');
  say('Bunker · Sprich mit Mara oder baue Räume.',3)
 }
 function leaveBunker(){
- inBunker=false;inside=null;engine.go('game');Score.cue('hatch');say(Progress.regions[world.region].name+' · Expedition fortsetzen',2)
+ inBunker=false;inside=null;Fortify.sync(world,s);engine.go('game');Score.cue('hatch');say(Progress.regions[world.region].name+' · Expedition fortsetzen',2)
 }
 $('enterBunker').onclick=enterBunker;
 function simulateInside(dt){
@@ -327,7 +378,7 @@ function simulateInside(dt){
  if(bunkerFoot>.8){bunkerFoot=0;Score.cue('step')}
 }
 function hudInterior(){
- const h=Shelter.get(s),a=Shelter.stats(h),q=Shelter.nearby(inside,h),max=100+BZ.armor(s.level);
+ const h=Shelter.get(s),a=Shelter.stats(h,Fortify.get(s).core),q=Shelter.nearby(inside,h),max=100+BZ.armor(s.level);
  const status={health:Math.ceil(p.hp)+'/'+max+' LP · MORAL '+h.morale+'%',metal:s.metal,food:s.food,bank:a.people,
   zone:'Bunker · E'+(inside.floor+1)+' · '+Shelter.floors[inside.floor],goal:'Strom '+a.used+'/'+a.power+' · '+(h.mission==='search'?'Ivo finden':h.mission==='complete'?'Gemeinschaft versorgen':'Mara hat einen Auftrag'),
   buffs:'Ertrag: +'+a.food+' N · +'+a.metal+' M / Rückkehr',
@@ -336,7 +387,7 @@ function hudInterior(){
  for(const id in status)if($(id).textContent!==String(status[id]))$(id).textContent=status[id];
  $('metalLabel').textContent='Metall';$('foodLabel').textContent='Nahrung';$('bankLabel').textContent='Bewohner';
  $('worldClock').textContent='Unter Tage';$('hungerLabel').textContent='';$('radioHud').textContent='';$('materials').textContent=resourceText(Progress.get(s).stock);$('openLab').hidden=false;$('weaponSwap').hidden=true;
- $('interact').hidden=!q;$('interact').style.borderColor='#76dec9';$('base').hidden=true;
+ $('fortOpen').hidden=true;$('atlasOpen').hidden=false;$('interact').hidden=!q;$('interact').style.borderColor='#76dec9';$('base').hidden=true;
  if(t>expire&&$('msg').textContent)$('msg').textContent=''
 }
 function useInterior(){
@@ -354,7 +405,7 @@ function closeInterior(){
 }
 $('shelterClose').onclick=closeInterior;
 function showInteriorPanel(){
- const h=Shelter.get(s),st=Shelter.stats(h),q=panelTarget;
+ const h=Shelter.get(s),st=Shelter.stats(h,Fortify.get(s).core),q=panelTarget;
  if(!q)return;
  let heading='',detail='',tag='BUNKER · E'+(inside.floor+1),actions=[];
  const a=(label,action,slot,type,disabled=false)=>actions.push({label,action,slot,type,disabled});
@@ -412,11 +463,11 @@ function roomAction(i){
 for(let i=0;i<5;i++)$('roomChoice'+i).onclick=()=>roomAction(i);
 // Research and equipment are only accessible in the protected area.
 function openLab(){
- if(engine.id!=='bunker'&&(engine.id!=='game'||!BZ.atHome(p)))return;
+ if(Fortify.locked(world)||engine.id!=='bunker'&&(engine.id!=='game'||!BZ.atHome(p)))return;
  labTab='research';engine.go('lab');renderLab();Score.cue('select')
 }
 function openAtlas(){
- if(engine.id!=='game'&&engine.id!=='bunker')return;
+ if(Fortify.locked(world)||engine.id!=='game'&&engine.id!=='bunker')return;
  engine.go('atlas');updateAtlas();Score.cue('select')
 }
 function closeCommand(){
@@ -501,7 +552,7 @@ function labAction(action,id){
  if(engine.id!=='lab'||!inBunker&&!BZ.atHome(p))return;
  if(action==='travel'&&(carrying()||world.rescue?.found||world.contract.done)){renderLab('Sichere zuerst die aktuelle Beute.');return}
  if(action==='travel'&&id===world.region)return;
- const result=Progress.change(s,action,id);
+ const result=Progress.change(action==='travel'?warningSnapshot(s):s,action,id);
  if(!result.next){renderLab(result.error);return}
  if(!commit(result.next)){renderLab('Speichern fehlgeschlagen.');return}
  if(action==='equip'){
@@ -522,18 +573,73 @@ for(let i=0;i<Progress.wids.length;i++)$('armAction'+i).onclick=()=>{
  const id=Progress.wids[i];labAction(Progress.get(s).owned.includes(id)?'equip':'craft',id)
 };
 for(let i=0;i<Progress.rids.length;i++)$('regionAction'+i).onclick=()=>labAction('travel',Progress.rids[i]);
+function openFort(){
+ if(engine.id!=='game'||world.region!=='north'||!BZ.atHome(p)||Fortify.locked(world))return;
+ engine.go('fortPanel');renderFort();Score.cue('select')
+}
+function closeFort(){if(engine.id==='fortPanel')engine.go('game')}
+function renderFort(msg=''){
+ const f=Fortify.get(s),pw=Fortify.power(s),stock=Progress.get(s).stock,o=f.parts.find(a=>a.cell===fortCell),type=Fortify.types[fortType];
+ $('fortState').textContent='Struktur '+f.core+'% · Überstandene Angriffe '+f.wins+' · Stromreserve '+pw.left+'/'+pw.available+' · '+s.metal+' Metall · '+stock.parts+' Bauteile';
+ for(let i=0;i<Fortify.count;i++){
+  const el=$('fortCell'+i),part=f.parts.find(o=>o.cell===i),center=BZ.dist(Fortify.pos(i),BZ.home)<2.36;
+  const blocked=!part&&Fortify.placeError(world,f,i,fortType,p,false);
+  el.textContent=part?(part.type==='door'&&part.open?'O':Fortify.types[part.type].short):i===40?'B':center?'·':blocked?'×':'';
+  el.className=(center?'core ':part?(part.hp<Fortify.types[part.type].hp?'damaged ':'built '):blocked?'blocked ':'')+(fortCell===i?'selected':'');
+  el.setAttribute?.('aria-label','Raster '+(Math.floor(i/9)+1)+'/'+(i%9+1)+(part?' · '+Fortify.types[part.type].name+' '+part.hp+' LP':blocked?' · '+blocked:' · frei'));
+  el.disabled=false
+ }
+ for(let i=0;i<Fortify.ids.length;i++){
+  const id=Fortify.ids[i],d=Fortify.types[id],el=$('fortType'+i);
+  el.className=id===fortType?'chosen':'';el.textContent=d.name+' · '+d.metal+' M'+(d.parts?' + '+d.parts+' B':'')
+ }
+ const err=o?'':Fortify.placeError(world,f,fortCell,fortType,p);
+ $('fortDetail').textContent=o?Fortify.types[o.type].name+' · '+o.hp+'/'+Fortify.types[o.type].hp+' LP'+(Fortify.types[o.type].draw?' · '+(pw.online.includes(o.cell)?'ONLINE':'OHNE STROM'):'')+'\n'+Fortify.types[o.type].desc:type.name+' · '+type.hp+' LP'+(type.draw?' · '+type.draw+' Strom':'')+'\n'+type.desc+(err?'\n'+err:'');
+ $('fortBuild').disabled=!!o||!!err||s.metal<type.metal||stock.parts<type.parts;
+ $('fortRepair').hidden=!o;$('fortRepair').disabled=!o||o.hp>=Fortify.types[o.type].hp||s.metal<Fortify.repairCost(o);$('fortRepair').textContent=o?'Reparieren · '+Fortify.repairCost(o)+' M':'Reparieren';
+ $('fortRemove').hidden=!o;$('fortRemove').disabled=!o;
+ $('coreRepair').disabled=f.core===100||s.metal<Math.ceil(Math.min(25,100-f.core)/8);$('coreRepair').textContent='Bunkerstruktur reparieren · '+Math.ceil(Math.min(25,100-f.core)/8)+' M';
+ const available=Fortify.available(s,world,p);
+ $('raidStart').disabled=!available||carrying()||world.rescue?.found||world.contract.done||world.relay.phase==='charging';
+ $('raidStart').textContent=available?'Angriff jetzt abfangen · '+Math.ceil(world.fort.warning)+' s bis fällig':f.core===0?'Erst Bunker reparieren':'Nächste Warnung: '+Math.max(0,f.nextRun-s.runs)+' gesicherte Expeditionen';
+ $('fortNotice').textContent=msg||(available&&$('raidStart').disabled?'Erst Beute und Aufträge sichern.':'');
+}
+function fortAction(action){
+ if(engine.id!=='fortPanel')return;
+ const result=Fortify.change(s,world,p,action,fortCell,fortType);
+ if(!result.next)return renderFort(result.error);
+ if(!commit(warningSnapshot(result.next)))return renderFort('Speichern fehlgeschlagen.');
+ Fortify.sync(world,s);Score.cue('build');renderFort(result.msg)
+}
+$('fortOpen').onclick=openFort;$('fortClose').onclick=closeFort;
+for(let i=0;i<Fortify.count;i++)$('fortCell'+i).onclick=()=>{fortCell=i;renderFort()};
+for(let i=0;i<Fortify.ids.length;i++)$('fortType'+i).onclick=()=>{fortType=Fortify.ids[i];renderFort()};
+$('fortBuild').onclick=()=>fortAction('build');$('fortRepair').onclick=()=>fortAction('repair');$('fortRemove').onclick=()=>fortAction('remove');$('coreRepair').onclick=()=>fortAction('repairCore');
+function warningSnapshot(save){
+ if(world?.fort&&!Fortify.locked(world)&&save.runs>=Fortify.get(save).nextRun&&Fortify.get(save).core>0)
+  return {...save,fortify:{...Fortify.get(save),warning:Math.ceil(world.fort.warning??65)}};
+ return save
+}
+function startRaid(automatic=false){
+ if(automatic?engine.id!=='game':engine.id!=='fortPanel'||carrying()||world.rescue?.found||world.contract.done||world.relay.phase==='charging')return;
+ const result=Fortify.start(s,world,p);if(!result.next){if(!automatic)renderFort(result.error);return}
+ if(!commit(result.next)){if(!automatic)renderFort('Speichern fehlgeschlagen.');return}
+ Fortify.begin(world,s);if(!automatic)closeFort();say('Angriffswarnung · 12 Sekunden vorbereiten!',5);Score.cue('radio')
+}
+$('raidStart').onclick=()=>startRaid(false);
 Score.setup();
-engine.load(['supply','cover','station','field','scout','raider','drone','modules','interior','residents','expedition','weapons','spread','carbine','needle','ion','living','travelers']);
+engine.load(['fortify','supply','cover','station','field','scout','raider','drone','modules','interior','residents','expedition','weapons','spread','carbine','needle','ion','living','travelers']);
 engine.register('title',{fps:30,draw:()=>titleScreen(engine,s,started)})
  .register('help',{fps:10,draw:()=>titleScreen(engine,s,started)})
  .register('game',{enter:()=>{started=true;hud()},update:simulate,draw:()=>{hud();renderGame()}})
+ .register('fortPanel',{fps:4,draw:renderGame})
  .register('loot',{fps:4,draw:renderGame})
  .register('encounter',{fps:4,draw:renderGame})
- .register('lab',{fps:4,draw:()=>inBunker?drawShelter(inside,Shelter.get(s)):renderGame()})
+ .register('lab',{fps:4,draw:()=>inBunker?drawShelter(inside,Shelter.get(s),Fortify.get(s).core):renderGame()})
  .register('atlas',{fps:10,draw:()=>drawAtlas(world,p,engine.clock)})
- .register('bunker',{enter:hudInterior,update:simulateInside,draw:()=>{hudInterior();drawShelter(inside,Shelter.get(s))}})
- .register('bunkerPanel',{fps:8,draw:()=>drawShelter(inside,Shelter.get(s))})
- .register('pause',{fps:4,draw:()=>inBunker?drawShelter(inside,Shelter.get(s)):renderGame()});
+ .register('bunker',{enter:hudInterior,update:simulateInside,draw:()=>{hudInterior();drawShelter(inside,Shelter.get(s),Fortify.get(s).core)}})
+ .register('bunkerPanel',{fps:8,draw:()=>drawShelter(inside,Shelter.get(s),Fortify.get(s).core)})
+ .register('pause',{fps:4,draw:()=>inBunker?drawShelter(inside,Shelter.get(s),Fortify.get(s).core):renderGame()});
 engine.start('title');
 if('serviceWorker' in navigator&&location.protocol!=='file:'){
  navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).then(reg=>{

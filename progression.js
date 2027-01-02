@@ -48,7 +48,7 @@
   if(!facility)return true;
   const Shelter=root.Shelter||(typeof require==='function'?require('./shelter'):null);
   if(!Shelter)return false;
-  const h=Shelter.get(s),st=Shelter.stats(h);
+  const h=Shelter.get(s),st=Shelter.stats(h,s.fortify?.core??100);
   return h.rooms.some((r,i)=>r?.type===facility[0]&&r.level>=facility[1]&&st.online[i])
  }
  function facilityText(facility){return facility?(facility[0]==='workshop'?'Werkstatt':'Quartier')+' Stufe '+facility[1]+' mit Strom':''}

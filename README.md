@@ -1,4 +1,4 @@
-# BUNKER ZERO · 012 · Überlebenskampf
+# BUNKER ZERO · 013 · Belagerung
 
 [Im Browser spielen](https://jonv577577-alt.github.io/bunker-zero/) · [Qualitätsstand](QUALITAET.md)
 
@@ -12,6 +12,16 @@ BUNKER ZERO ist ein isometrisches Solo-Survivalspiel. Die eigene JavaScript-Engi
 4. Die legendäre Kiste öffnen. Dem türkisen Pfeil folgen und am Bunker **Sichern** drücken. Alternativ früher mit der Beute umkehren. Das Sichern heilt und erzeugt eine neue Expedition.
 
 Im Kernbereich jeder Region gibt es ursprünglich drei gewöhnliche, drei seltene und zwei epische Kisten. Bereits geborgene Kisten können vorübergehend leer sein. Die legendäre Kiste erscheint erst nach der Mission. Jede Kiste enthält Metall, Nahrung und ein Extra. Panzerplatten fangen 20 Schaden ab, Kernmunition verstärkt sechs Schuss, ein Schnellverschluss beschleunigt zehn Schuss und ein Traumapack heilt bis zu 35 LP.
+
+## Außenverteidigung & Belagerung (013)
+
+- Am Nordwald-Bunkereingang **Bauen** (Taste V) öffnen. Das 9×9-Raster entspricht der tatsächlichen Position im Gelände. Wähle frei unter den bebaubaren Rasterfeldern; Eingang, Vorratsstellen, belegte Flächen und mindestens zwei Fluchtwege bleiben frei. Baukosten aus dem Lager, nicht aus ungesicherter Beute. Der Plan zeigt den Zustand jedes Bauteils.
+- Stahlbarrikade (5 Metall, 90 LP), Schleusentor (6 Metall + 1 Bauteil, 70 LP), Impulsfeld (5 Metall + 2 Bauteile, 35 LP) und Flutlicht (3 Metall + 1 Bauteil, 45 LP). Barrikaden und geschlossene Tore blockieren Bewegung und Projektile. Tor vor Ort mit F/Interagieren öffnen oder schließen, auch im Raid. Intakte Bauteile können gegen anteiligen Metallwert demontiert werden. Schäden werden repariert; zerstörte Hindernisse blockieren nicht mehr.
+- Impulsfeld und Flutlicht verbrauchen je einen freien Strompunkt nach den Innenräumen. Das Impulsfeld verursacht im Raid Schaden an nahen Feinden, verschleißt und stoppt ohne Strom. Bei einer Bunkerstruktur unter 60 % sinkt der verfügbare Generatorstrom auf 75 %, unter 30 % auf 50 %. Reparaturen der Bunkerstruktur erhöhen die Integrität um bis zu 25 Punkte.
+- Ab zwei gesicherten Expeditionen pro Warnzyklus beginnt im Nordwald eine 65-sekündige Warnung in aktiver Oberflächenzeit; sie wird regelmäßig gespeichert. Frühzeitig **Angriff jetzt abfangen** wählen oder nach Ablauf bei der Rückkehr verteidigen. 12 Sekunden Vorbereitung, dann zwei Wellen mit vier bzw. sechs Angreifern und acht Sekunden Zwischenpause. Feinde verfolgen den Spieler in Reichweite oder die Bunkerstruktur und greifen blockierende Bauteile an. Feindwellen müssen vollständig abgewehrt werden, jede Welle hat eine 60-Sekunden-Grenze. Während der Belagerung entfällt der sichere Eingangsschutz; Sichern, Innenraum, Labor und Karte sind gesperrt. Nach Sieg erhält das Lager 16 Metall beim ersten, danach 8. Niederlage verursacht zusätzliche Strukturschäden, Tod kostet ungesicherte Beute.
+- Warnzeit und Schäden sind lokal und dauerhaft, es gibt keine Raids bei geschlossener App. Ein Abbruch durch Neuladen mitten im Raid gilt als Niederlage und kostet zusätzlich 24 Strukturpunkte und 15 LP pro Außenbauteil. Nach dem Angriff sind zwei weitere gesicherte Expeditionen nötig. Andere Regionen sind noch temporäre Außenposten ohne eigene modulare Verteidigung.
+- Trefferreaktionen mit kurzer Unterbrechung und Rückstoß, tatsächliche Körperkollisionen, verlangsamte Bewegung durch schwere Verletzungen und steigende Last, sichtbarer Mündungsblitz und sanfter bewegungsabhängiger Kameravorlauf. Die Kamera bleibt weiter isometrisch; kein Physiksimulations- oder fotorealistisches Spiel.
+- Bestehende Spielstände bleiben kompatibel. Zusätzlicher optionaler Speicherblock `fortify` enthält Bauteile, Schäden, Warnzeit und Angriffszähler.
 
 ## Überlebenskampf (012)
 
@@ -95,4 +105,4 @@ Die Grafiken lassen sich mit Blender 4.3.2 und ImageMagick 7 über den folgenden
 
     bash art/build.sh
 
-Nur die Innenraum-Modelle neu rendern: `bash art/interior.sh`. Die weiteren Tests und die offenen Gerätemessungen stehen in der Qualitätstabelle.
+Die Außenverteidigung neu rendern: `bash art/fortify.sh`. Nur die Innenraum-Modelle neu rendern: `bash art/interior.sh`. Die weiteren Tests und die offenen Gerätemessungen stehen in der Qualitätstabelle.

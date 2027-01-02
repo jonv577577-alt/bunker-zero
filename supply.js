@@ -24,7 +24,7 @@ function prepare(w,seed){
  w.items.push(w.relay);
 }
 function drop(w,e){
- if(e.dropped||e.hp>0)return;
+ if(e.dropped||e.hp>0||e.raid)return;
  e.dropped=true;
  const tier=e.max>=5?2:w.random()<.35?1:0;
  const q=fill({type:'pack',x:e.x,y:e.y,tier},w.random);

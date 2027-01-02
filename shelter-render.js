@@ -22,9 +22,9 @@ const drawShelter=(()=>{
  function text(str,x,y,size,color='#e7e9dd',align='center'){
   g.font='700 '+size+'px Arial, sans-serif';g.textAlign=align;g.textBaseline='middle';g.fillStyle=color;g.fillText(str,x,y)
  }
- return (a,h)=>{
+ return (a,h,integrity=100)=>{
   if(!a)return;
-  const {w:W,h:H,dpr:r,images}=engine;const p=a.player,st=Shelter.stats(h);
+  const {w:W,h:H,dpr:r,images}=engine;const p=a.player,st=Shelter.stats(h,integrity);
   const narrow=W<H*.8,S=Math.max(16,Math.min((W-(narrow?14:100))/16.8,(H-(narrow?100:54))/9.65));
   g.setTransform(r,0,0,r,0,0);
   const bg=g.createLinearGradient(0,0,0,H);bg.addColorStop(0,'#050c12');bg.addColorStop(1,'#11252d');g.fillStyle=bg;g.fillRect(0,0,W,H);

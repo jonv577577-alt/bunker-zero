@@ -81,13 +81,13 @@ test('PWA cache under a project subdirectory and simulated network loss',async()
  const cache={async addAll(files){for(let f of files)cached.set(key(f),read(key(f).slice(base.length)||'index.html'))},async match(r){return cached.get(key(r))}};
  vm.runInNewContext(read('sw.js'),{URL,Request,Promise,self:{location:new URL(base),addEventListener(k,f){events[k]=f}},caches:{open:async()=>cache},fetch(){throw Error('offline')}});
  events.install({waitUntil:p=>resp=p});await resp;
- for(let path of ['','index.html','game.js','render.js','core.js','manifest.webmanifest','icon-192.png','icon-512.png','scout.webp','raider.webp','station.webp','field.webp','drone.webp','modules.webp','supply.webp','cover.webp','wing.js','combat.js','title.js','engine.js','audio.js','supply.js','nord.mp3','raid.mp3','shelter.js','shelter-render.js','interior.webp','residents.webp','progression.js','regions.js','atlas.js','expedition.webp','weapons.webp','spread.webp','carbine.webp','needle.webp','ion.webp','living.js','living.webp','travelers.webp','hardship.js','?home']){
+ for(let path of ['','index.html','game.js','render.js','core.js','manifest.webmanifest','icon-192.png','icon-512.png','scout.webp','raider.webp','station.webp','field.webp','drone.webp','modules.webp','supply.webp','cover.webp','wing.js','combat.js','title.js','engine.js','audio.js','supply.js','nord.mp3','raid.mp3','shelter.js','shelter-render.js','interior.webp','residents.webp','progression.js','regions.js','atlas.js','expedition.webp','weapons.webp','spread.webp','carbine.webp','needle.webp','ion.webp','living.js','living.webp','travelers.webp','hardship.js','fortify.js','fortify.webp','?home']){
   events.fetch({request:{method:'GET',url:base+path,mode:path==='?home'?'navigate':'same-origin'},respondWith:p=>resp=p});
   a.equal(await resp,read(!path||path==='?home'?'index.html':path))
  }
 });
 test('Blender atlases have the required cell counts and pixel sizes',()=>{
- for(const [file,w,h] of [['scout',1600,1280],['raider',1600,1280],['station',544,544],['field',768,512],['modules',1344,896],['supply',768,512],['drone',768,384],['cover',1920,1080],['interior',768,512],['residents',480,320],['expedition',768,768],['weapons',1280,160],['spread',1600,1280],['carbine',1600,1280],['needle',1600,1280],['ion',1600,1280],['living',512,512],['travelers',480,320]]){
+ for(const [file,w,h] of [['scout',1600,1280],['raider',1600,1280],['station',544,544],['field',768,512],['modules',1344,896],['supply',768,512],['drone',768,384],['cover',1920,1080],['interior',768,512],['residents',480,320],['expedition',768,768],['weapons',1280,160],['spread',1600,1280],['carbine',1600,1280],['needle',1600,1280],['ion',1600,1280],['living',512,512],['travelers',480,320],['fortify',768,512]]){
   const buf=fs.readFileSync(__dirname+'/'+file+'.webp');
   a.equal(buf.toString('ascii',8,16),'WEBPVP8X');
   a.equal(buf.readUIntLE(24,3)+1,w);a.equal(buf.readUIntLE(27,3)+1,h);
@@ -665,4 +665,105 @@ test('012 actual multi-opponent encounter punishes stationary firing',()=>{
  const {run,db}=game();
  run('p.x=24;p.y=24;world.hard.risk=3;world.walls=[];world.walls.extent=62;world.enemies=[{x:27,y:24,variant:"runner",hp:3,max:3},{x:24,y:27,variant:"guard",hp:5,max:5},{x:28,y:26,variant:"shooter",hp:3,max:3},{x:21,y:24,variant:"runner",hp:3,max:3}];world.enemies.forEach((e,i)=>Hardship.decorate(world,e,i));keys.Space=true;for(let i=0;i<600&&!Hardship.get(s).death;i++)simulate(1/60);keys={};');
  a.ok(run('Hardship.get(s).death>0||p.hp<35'));a.ok(!b.load(db).metal)
+});
+
+const fort=require('./fortify');
+function fortWorld(s){const w=hardWorld(s);living.create(w,47,s);fort.prepare(w,s);return w}
+function fortSave(){return {...zero,runs:2,metal:80,progress:{...prog.fresh(),stock:{fiber:20,parts:20,data:20}}}}
+function freeCell(w,s,type='wall',p=b.home){return Array.from({length:81},(_,i)=>i).find(i=>!fort.placeError(w,fort.get(s),i,type,p))}
+test('013 old saves retain stock and gain no structures until built',()=>{
+ const s=fortSave(),w=fortWorld(s);a.equal(fort.get(s).core,100);a.equal(w.fort.objects.length,0);a.equal(s.metal,80);a.ok(fort.valid(fort.get(s)));a.equal(fort.get({...s,fortify:{version:1,core:-50}}).core,100)
+});
+test('013 grid builds permanent collision, rejects occupied sites and leaves two escape routes',()=>{
+ let s=fortSave(),w=fortWorld(s),cell=freeCell(w,s);a.ok(fort.change(s,w,b.home,'build',40,'wall').error);
+ const result=fort.change(s,w,b.home,'build',cell,'wall');a.equal(result.next.metal,s.metal-5);s=result.next;fort.sync(w,s);
+ const q=fort.pos(cell);a.ok(!b.free(q,w.walls));a.ok(fort.escapeRoute(w.walls));a.ok(fort.change(s,w,b.home,'build',cell,'wall').error);
+ w=fortWorld(s);a.ok(!b.free(q,w.walls));a.ok(w.fort.objects.some(o=>o.cell===cell));
+ a.ok(fort.change({...s,metal:0},w,b.home,'build',freeCell(w,s),'wall').error)
+});
+test('013 physical doors open and close locally without entombing a player',()=>{
+ let s=fortSave(),w=fortWorld(s),cell=freeCell(w,s,'door');s=fort.change(s,w,b.home,'build',cell,'door').next;fort.sync(w,s);
+ const q=fort.pos(cell),near={x:q.x,y:q.y+1.08};
+ a.ok(!b.free(q,w.walls));a.ok(fort.change(s,w,b.home,'toggle',cell).error);
+ s=fort.change(s,w,near,'toggle',cell).next;fort.sync(w,s);a.ok(b.free(q,w.walls));
+ a.ok(fort.change(s,w,q,'toggle',cell).error);
+ s=fort.change(s,w,near,'toggle',cell).next;fort.sync(w,s);a.ok(!b.free(q,w.walls))
+});
+test('013 damaged structures reduce collision and must be rebuilt before blocking again',()=>{
+ let s=fortSave(),w=fortWorld(s),cell=freeCell(w,s);s=fort.change(s,w,b.home,'build',cell,'wall').next;s.fortify.parts[0].hp=0;fort.sync(w,s);a.ok(b.free(fort.pos(cell),w.walls));
+ const r=fort.change(s,w,b.home,'repair',cell);a.equal(r.next.fortify.parts[0].hp,90);a.equal(r.next.metal,s.metal-5);fort.sync(w,r.next);a.ok(!b.free(fort.pos(cell),w.walls));
+});
+test('013 powered structures compete with existing rooms and damage reduces supply',()=>{
+ let s=fortSave(),w=fortWorld(s);
+ for(const type of ['trap','lamp']){s=fort.change(s,w,b.home,'build',freeCell(w,s,type),type).next;fort.sync(w,s)}
+ a.equal(fort.power(s).online.length,2);
+ s={...s,shelter:{...shelter.fresh(),expanded:true,rooms:[{type:'generator',level:1},{type:'clinic',level:1},{type:'workshop',level:1},{type:'garden',level:1},null,null]}};
+ a.equal(fort.power(s).online.length,0);
+ s.fortify.core=20;a.equal(shelter.stats(s.shelter,20).power,2);a.ok(!prog.facilityReady(s,['workshop',1]));
+ const repaired=fort.change(s,w,b.home,'repairCore').next;a.equal(repaired.fortify.core,45)
+});
+test('013 raid warning persists, quitting costs integrity and next raid requires real secured runs',()=>{
+ let s=fortSave(),w=fortWorld(s);a.ok(fort.available(s,w,b.home));a.ok(!fort.available({...s,runs:1},w,b.home));
+ s=fort.start(s,w,b.home).next;a.equal(s.fortify.nextRun,4);a.ok(s.fortify.active);
+ const lost=fort.interrupted(s);a.equal(lost.fortify.core,76);a.equal(lost.fortify.losses,1);a.ok(!lost.fortify.active);a.equal(fort.interrupted(lost),lost);a.ok(!fort.available(lost,w,b.home));
+});
+test('013 real undefended attack damages the core and never generates free loot',()=>{
+ let s=fortSave(),w=fortWorld(s);const p={...b.home,hp:100};s=fort.start(s,w,p).next;fort.begin(w,s);
+ const initial=w.items.length;let r;
+ for(let i=0;i<60*80;i++){r=fort.advance(w,s,p,{shield:0},1/60,()=>{});if(r?.done!==undefined)break}
+ a.equal(r?.done,false);a.ok(w.fort.state.core<100);a.equal(w.items.length,initial);
+ const next=fort.finish(s,w,false);a.equal(next.metal,s.metal);a.equal(next.fortify.losses,1);a.ok(!next.fortify.active)
+});
+test('013 raider attacks a solid obstruction and broken part loses collision',()=>{
+ let s=fortSave(),w=fortWorld(s),cell=freeCell(w,s);s=fort.change(s,w,b.home,'build',cell,'wall').next;fort.sync(w,s);s=fort.start(s,w,b.home).next;fort.begin(w,s);
+ const q=fort.pos(cell),e={...q,x:q.x,y:q.y-.95,raid:true,hp:100,max:100,variant:'guard',wind:.01,attack:cell,cool:0,raidId:1};
+ w.enemies=[e];w.fort.raid.phase='fight';w.fort.raid.left=60;for(let i=0;i<8;i++){e.attack=cell;e.wind=.01;fort.advance(w,s,{x:8,y:8,hp:100},{shield:0},.02,()=>{})}
+ a.equal(w.fort.state.parts[0].hp,0);a.ok(b.free(q,w.walls))
+});
+test('013 player cannot pass through a live opponent',()=>{
+ const w={walls:[],enemies:[{x:12,y:8,hp:2}]},p={x:11,y:8};fort.movePlayer(p,2,0,w);a.ok(p.x<11.51);fort.movePlayer(p,0,.75,w);fort.movePlayer(p,2,0,w);a.ok(p.x>12)
+});
+test('013 real UI build, raid start and re-entry restrictions; damaged runtime is saved',()=>{
+ const {run,el,db}=game();run('s={...s,runs:2,metal:50,progress:{...Progress.fresh(),stock:{fiber:10,parts:10,data:10}}};commit(s);reset();openFort()');
+ a.equal(run('engine.id'),'fortPanel');const cell=run('Array.from({length:81},(_,i)=>i).find(i=>!Fortify.placeError(world,Fortify.get(s),i,"wall",p))');
+ el['fortCell'+cell].onclick();el.fortBuild.onclick();a.equal(b.load(db).metal,45);
+ el.raidStart.onclick();a.ok(run('Fortify.active(world)&&s.fortify.active'));a.equal(run('engine.id'),'game');
+ run('enterBunker();openLab();openAtlas();secure();upgrade()');a.equal(run('engine.id'),'game');a.equal(run('s.level'),1);a.equal(run('s.runs'),2);
+ run('for(let i=0;i<60*90&&Fortify.active(world);i++)simulate(1/60)');
+ const final=b.load(db);a.ok(final.fortify.core<100||final.fortify.losses===1);a.equal(final.fortify.active,false);
+});
+test('013 prepared defender can win both waves with actual limited ammunition and combat simulation',()=>{
+ const {run}=game();const outcome=run(`
+  s={...s,runs:5,level:3,metal:80,shelter:{...Shelter.fresh(),rooms:[{type:'generator',level:2},{type:'workshop',level:1},null,null,null,null]},progress:{...Progress.fresh(),tech:['salvage','weaponry','carbine','ammo'].filter(id=>Progress.tech.some(n=>n.id===id)),owned:['pistol','carbine'],equip:'carbine',stock:{fiber:10,parts:20,data:5}}};commit(s);reset();
+  // Place defence at accessible near-core points rather than at the map's outer edge.
+  const candidates=Array.from({length:81},(_,i)=>i).sort((a,b)=>BZ.dist(Fortify.pos(a),BZ.home)-BZ.dist(Fortify.pos(b),BZ.home));
+  for(const type of ['trap','trap','trap','wall','wall','lamp']){
+   const cell=candidates.find(i=>!Fortify.placeError(world,Fortify.get(s),i,type,p));
+   const r=Fortify.change(s,world,p,'build',cell,type);if(r.next){commit(r.next);Fortify.sync(world,s)}
+  }
+  const start=Fortify.start(s,world,p);commit(start.next);Fortify.begin(world,s);
+  keys.Space=true;
+  for(let i=0;i<60*150&&Fortify.active(world);i++){
+   if(gun.ammo===0&&gun.reserve===0&&!gun.reload&&gun.id!=='pistol'){switchGun();keys.Space=true}
+   simulate(1/60);
+  }
+  ({wins:Fortify.get(s).wins,losses:Fortify.get(s).losses,core:Fortify.get(s).core,hp:p.hp,ammo:gun.ammo,reserve:gun.reserve})
+ `);console.log('prepared raid outcome',outcome);a.equal(outcome.wins,1);a.ok(outcome.core>0)
+});
+test('013 weight, injury and hit stagger have physical effects on real movement',()=>{
+ const travel=(kind)=>{const {run}=game();return run(`p.x=18;p.y=18;world.walls=[];world.enemies=[];joy=[1,0];${kind==='hurt'?'p.hp=20;':kind==='weight'?'loot.metal=30;':kind==='stagger'?'p.stagger=.4;':''}const original={x:p.x,y:p.y};for(let i=0;i<24;i++)simulate(1/60);BZ.dist(original,p)`)};
+ const normal=travel('normal');a.ok(travel('hurt')<normal*.85);a.ok(travel('weight')<normal);a.ok(travel('stagger')<normal*.65)
+});
+test('013 camera has smoothed movement lead and resets on a new expedition',()=>{
+ const translations=[],gradient={addColorStop(){}};
+ const ctx=new Proxy({createLinearGradient:()=>gradient,createRadialGradient:()=>gradient,translate:(x,y)=>translations.push([x,y])},{get:(o,k)=>o[k]??(()=>{})});
+ const scene=vm.runInNewContext(read('engine.js')+';'+read('supply.js')+';'+read('render.js')+';engine.viewport(896,414,1);drawScene',{innerWidth:896,innerHeight:414,devicePixelRatio:1,BZ:b,document:{querySelector:()=>({getContext:()=>ctx})}});
+ const world=b.world(47),p={x:8,y:8,vx:3,vy:0};scene({world,p,level:1,dir:0,t:0});const initial=translations[0][0];
+ translations.length=0;scene({world,p,level:1,dir:0,t:.05});const lead=translations[0][0];a.ok(lead<initial&&lead>initial-35);
+ translations.length=0;scene({world,p:{...p,vx:0},level:1,dir:0,t:.1});a.equal(translations[0][0],initial);
+});
+test('013 incoming raid cannot be skipped by securing, and warning survives reload',()=>{
+ const {run,db}=game();run('s={...s,runs:2,metal:20};commit(s);reset();world.fort.warning=1;simulate(.5)');a.equal(b.load(db).fortify.warning,1);
+ run('reset();world.fort.warning=.01;simulate(.02)');a.ok(run('Fortify.active(world)&&s.fortify.active'));a.equal(b.load(db).fortify.nextRun,4);
+ run('loot.metal=3;secure()');a.equal(run('loot.metal'),3);a.equal(run('s.runs'),2)
 });

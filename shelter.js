@@ -21,9 +21,10 @@
  function get(s){return valid(s?.shelter)?s.shelter:fresh()}
  const people=h=>h.mission==='complete'?2:1, costFloor=14;
  const clone=h=>({...h,rooms:h.rooms.map(r=>r?{...r}:null)});
- function stats(h){
+ function stats(h,integrity=100){
   let power=0,used=0,food=0,metal=0,shield=0,comfort=0;
   for(const r of h.rooms)if(r?.type==='generator')power+=r.level===1?4:7;
+  power=Math.floor(power*(integrity<30?.5:integrity<60?.75:1));
   const online=h.rooms.map(r=>{
    if(!r)return false;
    if(r.type==='generator')return true;
@@ -74,7 +75,7 @@
  function settle(s,rescued=false){
   if(!s.shelter&&!rescued)return s;
   const h=clone(get(s));if(rescued&&h.mission==='search'){h.mission='complete';h.morale=Math.min(100,h.morale+12)}
-  const a=stats(h),fed=Math.min(a.people,s.food+a.food);
+  const a=stats(h,s.fortify?.core??100),fed=Math.min(a.people,s.food+a.food);
   // A hungry shelter produces less on the next run. No deaths or passive losses while away.
   const metal=h.morale>=40?a.metal:Math.floor(a.metal/2);
   h.morale=Math.max(0,Math.min(100,h.morale+a.comfort+(fed===a.people?4:-12)));
