@@ -1,4 +1,4 @@
-# BUNKER ZERO · Qualitätsstand 015
+# BUNKER ZERO · Qualitätsstand 016
 
 Jonas hat das Gesamtziel auf 95/100 im Durchschnitt erhöht; jeder Bereich soll weiterhin mindestens 90/100 erreichen. Es werden keine fiktiven Punktzahlen vergeben. Die Ergebnisse unten dokumentieren die Testabdeckung. Eine bestandene Funktionsprüfung ist keine Punktbewertung. Die Beurteilung durch Spieler und die Messung auf dem Zielgerät stehen aus.
 
@@ -77,3 +77,7 @@ Zwei reproduzierte Verläufe auf der ersten Karte unterscheiden sich im Verhalte
 2. Mehr Innenräume, weitere Gegenstände, waffenspezifische Aufsätze, komplexere Herstellung und Ausbau des Verteidigungssystems.
 3. Mehr Aufgaben in neuen Regionen, Handel und Bewohnerrollen. Kampf mit Rückstoß, Feindverhalten und Animationen verbessern.
 4. Multiplayer und Sprachchat benötigen Serverarchitektur und Sicherheitskonzept; fehlen weiterhin.
+
+## Version 016 – Unter Beschuss
+
+Vier neue Simulationen prüfen Flugzeit, Waffenwechsel, Tod des Schützen, einmalige Schadenswirkung, seitliches Ausweichen, Reichweitengrenze, Deckung und Unterbrechung beim Zielen. Automatisierte Grafikprüfung mit simuliertem Canvas. Mobilgeräte und Balance im menschlichen Spiel bleiben offen.

@@ -412,7 +412,7 @@ const drawScene=(()=>{
     if(o.variant==='runner')g.scale(.86,.86);else if(o.max>=5)g.scale(1.19,1.19);if(o.variant==='shooter')glow(0,-.67,.66,'#c78dff46');unit(o,o===p,t,dir,o===p?walk:BZ.dist(o,p)<7,p,beam,gun?.id)}
    g.restore()
   }
-  if(gun)ballistics(gun,X,Y,t,manual);
+  if(gun)ballistics(world.incoming?.length?{...gun,bullets:gun.bullets.concat(world.incoming)}:gun,X,Y,t,manual);
   if(loot?.shield&&hit>0)oval('#65ecff26',0,-.66,.63,.79);
   if(t-buildTime<1.24){
    const phase=(t-buildTime)/1.24;

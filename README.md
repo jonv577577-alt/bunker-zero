@@ -1,8 +1,12 @@
-# BUNKER ZERO · 015 · Ausrüstung & Bergung
+# BUNKER ZERO · 016 · Unter Beschuss
 
 [Im Browser spielen](https://jonv577577-alt.github.io/bunker-zero/) · [Qualitätsstand](QUALITAET.md)
 
 BUNKER ZERO ist ein isometrisches Solo-Survivalspiel. Die eigene JavaScript-Engine verwaltet Szenen, den festen Simulationstakt von 60 Hz, das Laden der Grafik und die Auflösung des Canvas. Sie verwendet Canvas 2D und Web Audio im Browser. Die 3D-Modelle und Animationen werden vorab in Blender gerendert.
+
+## Unter Beschuss (016)
+
+Schützen auf Expeditionen zielen auf deine zuletzt markierte Position. Nach der Warnung fliegt ein sichtbares rot-oranges Geschoss in die angekündigte Richtung. Du kannst seitlich ausweichen oder hinter Deckung gehen. Ein schädigender Treffer während des Zielens unterbricht den Angriff. Bereits abgefeuerte Geschosse bleiben auch nach Waffenwechsel und Ausschalten des Schützen gefährlich.
 
 ## Ausrüstung & Bergung (015)
 

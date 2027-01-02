@@ -882,3 +882,28 @@ test('015 trade rejects overflow atomically with no reputation or lost supplies'
 test('015 optional gear artwork atlas reads as five 256px cells',()=>{
  const buf=fs.readFileSync(__dirname+'/equipment.webp');a.equal(buf.toString('ascii',8,16),'WEBPVP8X');a.equal(buf.readUIntLE(24,3)+1,1280);a.equal(buf.readUIntLE(27,3)+1,256)
 });
+
+function crossfire(){
+ const {run}=game();
+ run(`world.walls=[];p.x=18;p.y=15;loot.shield=0;world.hard.risk=1;
+ world.enemies=[{x:22,y:15,hp:6,max:6,variant:'shooter'}];const marksman=world.enemies[0];
+ Hardship.decorate(world,marksman,0);const tickShots=dt=>Combat.enemies(gun,p,world,loot,dt,()=>{});
+ tickShots(.01)`);
+ return run
+}
+test('016 shot travels, survives shooter death and weapon swap, hits once',()=>{
+ const run=crossfire();run('tickShots(.73);marksman.hp=0;gun=Combat.make();tickShots(.1);engine.viewport(896,414,2);renderGame()');
+ a.equal(run('world.incoming.length'),1);a.equal(run('p.hp'),100);
+ run('tickShots(.3);tickShots(.4)');a.equal(run('p.hp'),76);a.equal(run('world.incoming.length'),0)
+});
+test('016 dodge after release and shot expiry',()=>{
+ const run=crossfire();run('tickShots(.73);p.y+=.6;tickShots(.7)');a.equal(run('p.hp'),100);a.equal(run('world.incoming.length'),0)
+});
+test('016 intervening cover stops shot even on long frame',()=>{
+ const run=crossfire();run('tickShots(.73);world.walls.push({x:20,y:15,r:.18});tickShots(.5)');
+ a.equal(run('p.hp'),100);a.equal(run('gun.impacts.length'),1);a.equal(run('world.incoming.length'),0)
+});
+test('016 a damaging hit interrupts ranged windup and forces recovery',()=>{
+ const run=crossfire();run('Combat.shoot(gun,p,world,loot,null);Combat.step(gun,p,world,.25,()=>{});tickShots(.1)');
+ a.equal(run('marksman.aimAt'),null);a.ok(run('marksman.cool>0'));a.equal(run('world.incoming.length'),0)
+});

@@ -74,6 +74,9 @@ const Combat=(()=>{
     if(foe){
      damage=w.hard?Hardship.hitPower(foe,b):b.power;foe.hp=Math.max(0,foe.hp-damage);foe.flash=.18;
      if(damage&&w.hard){foe.stagger=Math.max(foe.stagger||0,Math.min(.25,.065*damage));foe.recoil={x:b.dx,y:b.dy};BZ.move(foe,b.dx*Math.min(.19,damage*.068),b.dy*Math.min(.19,damage*.068),w.walls)}
+     if(damage&&foe.tactics&&foe.variant==='shooter'&&foe.aimAt&&foe.wind>0){
+      foe.aimAt=null;foe.wind=0;foe.cool=.62;foe.tactics.side*=-1
+     }
      g.hit=.157;
      if(!foe.hp){Supply.drop(w,foe);g.kill=.25;sound('kill')}else sound(damage?'hit':'wall')
     }else if(blocked)sound('wall');
@@ -83,8 +86,28 @@ const Combat=(()=>{
    }
   }
  }
- function enemies(g,p,w,loot,dt,sound){
+ // Hostile shots remain in the world across weapon changes and shooter deaths.
+ function incoming(g,p,w,loot,dt,sound){
+  const shots=w.incoming??=[];
+  if(w.fort?.raid||BZ.atHome(p)){shots.length=0;return false}
   let hurt=false;
+  for(let i=shots.length-1;i>=0;i--){
+   const b=shots[i],travel=Math.min(8-b.distance,dt*13),steps=Math.max(1,Math.ceil(travel/.08));
+   for(let j=0;j<steps;j++){
+    b.x+=b.dx*travel/steps;b.y+=b.dy*travel/steps;b.distance+=travel/steps;
+    if(!BZ.free(b,w.walls,.025)){
+     g.impacts.push({x:b.x,y:b.y,age:0,damage:0,kill:false});sound('wall')
+    }else if(BZ.dist(b,p)<.34&&BZ.clear(b,p,w.walls)){
+     if(Inventory.damage(p,loot,b.power).hurt>0)p.stagger=.24;
+     hurt=true;sound('hurt')
+    }else if(b.distance<7.99999)continue;
+    shots.splice(i,1);break
+   }
+  }
+  return hurt
+ }
+ function enemies(g,p,w,loot,dt,sound){
+  let hurt=incoming(g,p,w,loot,dt,sound);
   const safe=BZ.atHome(p),sight=typeof Living!=='undefined'?Living.conditions(w.life).enemySight:10;
   for(const e of w.enemies){
    if(e.hp<=0||e.raid||w.fort?.raid)continue;
@@ -99,6 +122,11 @@ const Combat=(()=>{
     e.wind=Math.max(0,e.wind-dt);
     if(!e.wind){
      e.cool=hard?(ranged?1.05:heavy?.75:runner?.40:.49):(ranged?1.45:heavy?.79:.52);
+     if(ranged&&hard&&e.aimAt){
+      const r=BZ.dist(e,e.aimAt);
+      if(r>.001)w.incoming.push({x:e.x,y:e.y,dx:(e.aimAt.x-e.x)/r,dy:(e.aimAt.y-e.y)/r,distance:0,power:24+(w.hard.risk-1)*3,color:'#ff5836'});
+      e.aimAt=null;continue
+     }
      const canHit=ranged?e.aimAt&&BZ.dist(p,e.aimAt)<(hard?1.08:.94)&&BZ.clear(e,p,w.walls):d<(hard?1.30:1.12)&&BZ.clear(p,e,w.walls);
      e.aimAt=null;
      if(canHit){
