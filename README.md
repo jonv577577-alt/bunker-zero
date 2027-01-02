@@ -1,8 +1,16 @@
-# BUNKER ZERO · 013 · Belagerung
+# BUNKER ZERO · 014 · Landschaft & Realismus
 
 [Im Browser spielen](https://jonv577577-alt.github.io/bunker-zero/) · [Qualitätsstand](QUALITAET.md)
 
 BUNKER ZERO ist ein isometrisches Solo-Survivalspiel. Die eigene JavaScript-Engine verwaltet Szenen, den festen Simulationstakt von 60 Hz, das Laden der Grafik und die Auflösung des Canvas. Sie verwendet Canvas 2D und Web Audio im Browser. Die 3D-Modelle und Animationen werden vorab in Blender gerendert.
+
+## Landschaft & Realismus (014)
+
+- Die Karten behalten ihre Größe, Ressourcen, Aufträge und festen Fundorte. Hindernisse werden vor dem Aufbau des räumlichen Kollisionsindex deterministisch neu verteilt: Nordwald 127 statt 483, Aschewerk 225 statt 713, Signalbruch 302 statt 1019 (einschließlich Bunkererhebung). Kein unsichtbarer Kollisionsgegenstand bleibt zurück. Spielerbauten werden wie bisher aus dem Spielstand hinzugefügt.
+- Ein breiter Hauptweg verbindet den Einstieg, Funkmast und alle Regionsaufträge. Außerhalb bleiben locker verteilte Deckung, kleine Waldgruppen und offene Flächen. Gegner, knappe Munition, Hunger und Ressourcenverknappung sind nicht erleichtert worden; die Kampfverläufe können sich durch die offenen Sichtlinien trotzdem verändern.
+- Drei neu gerenderte Bodenmaterialien, organischere Tannen, unregelmäßige Felsen, verwitterte Deckung und Bunker, gedeckte NPC-Kleidung, kleinere Helme und schlankere Spielfiguren mit vollständigen Lauf- und Waffenanimationen. Dezentere HUD-Farben, etwas weiterer Bildausschnitt und weniger dauerhaft leuchtende Markierungen.
+- Reproduzierbar: `bash art/terrain.sh`, `bash art/loadouts.sh`, `bash art/expedition.sh`, `bash art/living.sh`; die Hauptfiguren und übrigen Grafiken werden mit `art/build.sh` erzeugt.
+- Noch offen: das neue Titelbild-Rendering, vollständiges Inventar- und Ausrüstungssystem, zusätzliche mechanische und visuelle Realismusarbeit, iPhone-Bedienung, unabhängig erhobene Spielspaß- und Performance-Werte. Weitere stabile Erweiterungen werden automatisch nach bestandenen Tests bereitgestellt.
 
 ## Erste Expedition
 

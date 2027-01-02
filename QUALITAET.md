@@ -1,6 +1,6 @@
-# BUNKER ZERO · Qualitätsstand 013
+# BUNKER ZERO · Qualitätsstand 014
 
-Ziel sind mindestens 90 von 100 Punkten je Bereich. Die Ergebnisse unten dokumentieren die Testabdeckung. Eine bestandene Funktionsprüfung ist keine Punktbewertung. Die Beurteilung durch Spieler und die Messung auf dem Zielgerät stehen aus.
+Jonas hat das Gesamtziel auf 95/100 im Durchschnitt erhöht; jeder Bereich soll weiterhin mindestens 90/100 erreichen. Es werden keine fiktiven Punktzahlen vergeben. Die Ergebnisse unten dokumentieren die Testabdeckung. Eine bestandene Funktionsprüfung ist keine Punktbewertung. Die Beurteilung durch Spieler und die Messung auf dem Zielgerät stehen aus.
 
 | Bereich | Ziel | Belegt | Noch zu prüfen oder zu bauen |
 | --- | ---: | --- | --- |
@@ -57,9 +57,17 @@ Zwei reproduzierte Verläufe auf der ersten Karte unterscheiden sich im Verhalte
 - Sechs eigene Blender-Renderings für die Außenverteidigung (Barrikade, Tor geschlossen/offen, Impulsfeld, Flutlicht, Trümmer) als WebP-Atlas erstellt. Oberflächen- und Angriffsszene mit echten Assets bei 896×414 gerendert und visuell geprüft. Sanfter Kameravorlauf, Rückstoß und Trefferreaktion integriert.
 - Offline-Cache aktualisiert. Weitere echte iPhone-Tests nötig. Noch kein vollständig freier Bau in der gesamten Karte, keine zusätzlichen Multiplayer-Basen oder serverseitige/offline Raids.
 
+## Tests der Version 014 – Landschaft & Realismus
+
+- Ausgehend vom Git-Tree `f5f5e3bfe00a472ce44dd36ec8d12ddd325e7bb6` (Commit `0d8ece97f2c89e55a31df1ee31cdc9b862858775`) wurden alle Dateien über die GitHub-Schnittstelle abgerufen. Die Git-Objekt-Prüfsummen stimmten überein. Basis: 103 Tests und 9 ältere Assertions.
+- Dichte der physischen Hindernisse: Nordwald 483 → 127 (-73,7 %); Aschewerk 713 → 225 (-68,4 %); Signalbruch 1019 → 302 (-70,4 %), inkl. Bunker und ohne neu platzierte Bauteile. Alle Hauptwege sind frei, Kartenabmessungen und die Koordinaten der Fundorte/Regionsaufträge bleiben unverändert; bereits erschöpfte Fundorte und Außenbauten werden weiterhin geladen.
+- Eigene Blender-Renderings (drei prozedurale Bodenoberflächen, sechs animierte Figuren-/Waffenatlanten mit je 80 Bildern, Wald/Deckung, Bodenobjekte, NPCs sowie Bunkermodelle). Gerenderte Oberflächen mit echten Canvas-Assets bei 896×414 und 667×375 überprüft. Der optionale Prüfer `node art/visual-check.js` setzt @napi-rs/canvas voraus und schreibt die Prüfansichten nach build/. Das aufwendigere neue Titelbild-Rendering wurde abgebrochen; das 013-Titelbild bleibt intakt. Keine Browser- oder iPhone-HUD-Sichtprüfung: die installierte Chromium-Ausführung fehlt, Canvas-Prüfung ohne HTML-HUD. Kein Nachweis der subjektiven Qualitätsnote 95.
+- 107 automatisierte Tests und 9 ältere Assertions; vier neue Tests betreffen die Hindernisdichte und Hauptwege, exakte Koordinatenkompatibilität, gespeicherte Erschöpfung und Bauzustände, sowie den Terrainatlas. Der vollständige simulierte Rettungsdurchlauf und die Belagerungssimulation sind weiterhin enthalten. Offline-Cache enthält die neue Kartendatei und Textur.
+- Spielerbauten, Ökonomie und bestehende Missionen bleiben erhalten. Neue größere Freiflächen können Kampf-Sichtlinien verändern; Langzeittests und menschliche Balance-Tests stehen aus. Die automatische Freigabe gilt für getestete, spielbare Updates; echte Geräte- und Langzeitprüfungen bleiben offen.
+
 ## Nächste Prüfungen / Erweiterungen
 
-1. Installation und Test des 013-Updates auf einem iPhone: Zweifingersteuerung, Raumdialoge, Leistung, Audio, Drehung und Flugmodus.
+1. Installation und Test des freigegebenen Updates auf einem iPhone: Zweifingersteuerung, Raumdialoge, Leistung, Audio, Drehung und Flugmodus.
 2. Mehr Innenräume, Inventar, Rüstung, Waffenaufsätze, komplexere Herstellung und Ausbau des Verteidigungssystems.
 3. Mehr Aufgaben in neuen Regionen, Handel und Bewohnerrollen. Kampf mit Rückstoß, Feindverhalten und Animationen verbessern.
 4. Multiplayer und Sprachchat benötigen Serverarchitektur und Sicherheitskonzept; fehlen weiterhin.

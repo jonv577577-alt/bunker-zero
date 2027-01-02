@@ -81,7 +81,7 @@ test('PWA cache under a project subdirectory and simulated network loss',async()
  const cache={async addAll(files){for(let f of files)cached.set(key(f),read(key(f).slice(base.length)||'index.html'))},async match(r){return cached.get(key(r))}};
  vm.runInNewContext(read('sw.js'),{URL,Request,Promise,self:{location:new URL(base),addEventListener(k,f){events[k]=f}},caches:{open:async()=>cache},fetch(){throw Error('offline')}});
  events.install({waitUntil:p=>resp=p});await resp;
- for(let path of ['','index.html','game.js','render.js','core.js','manifest.webmanifest','icon-192.png','icon-512.png','scout.webp','raider.webp','station.webp','field.webp','drone.webp','modules.webp','supply.webp','cover.webp','wing.js','combat.js','title.js','engine.js','audio.js','supply.js','nord.mp3','raid.mp3','shelter.js','shelter-render.js','interior.webp','residents.webp','progression.js','regions.js','atlas.js','expedition.webp','weapons.webp','spread.webp','carbine.webp','needle.webp','ion.webp','living.js','living.webp','travelers.webp','hardship.js','fortify.js','fortify.webp','?home']){
+ for(let path of ['','index.html','game.js','render.js','core.js','manifest.webmanifest','icon-192.png','icon-512.png','scout.webp','raider.webp','station.webp','field.webp','drone.webp','modules.webp','supply.webp','cover.webp','wing.js','combat.js','title.js','engine.js','audio.js','supply.js','nord.mp3','raid.mp3','shelter.js','shelter-render.js','interior.webp','residents.webp','progression.js','regions.js','atlas.js','expedition.webp','weapons.webp','spread.webp','carbine.webp','needle.webp','ion.webp','living.js','living.webp','travelers.webp','hardship.js','fortify.js','fortify.webp','landscape.js','terrain.webp','?home']){
   events.fetch({request:{method:'GET',url:base+path,mode:path==='?home'?'navigate':'same-origin'},respondWith:p=>resp=p});
   a.equal(await resp,read(!path||path==='?home'?'index.html':path))
  }
@@ -766,4 +766,47 @@ test('013 incoming raid cannot be skipped by securing, and warning survives relo
  const {run,db}=game();run('s={...s,runs:2,metal:20};commit(s);reset();world.fort.warning=1;simulate(.5)');a.equal(b.load(db).fortify.warning,1);
  run('reset();world.fort.warning=.01;simulate(.02)');a.ok(run('Fortify.active(world)&&s.fortify.active'));a.equal(b.load(db).fortify.nextRun,4);
  run('loot.metal=3;secure()');a.equal(run('loot.metal'),3);a.equal(run('s.runs'),2)
+});
+
+test('014 all three regions have 60–80% fewer physical obstacles and broad connected paths',()=>{
+ const landscape=require('./landscape');
+ for(const id of prog.rids){
+  const w=regions.create(47,id),l=w.landscape;
+  a.ok(l.retained/l.original>=.20&&l.retained/l.original<=.40,id);
+  a.ok(w.walls.some(q=>q.kind==='bunker'));
+  for(const o of w.walls)if(o.kind!=='bunker')a.ok(landscape.distanceToRoute(o,l.route)>=l.width+o.r,id);
+  for(let i=1;i<l.route.length;i++)a.ok(b.clear(l.route[i-1],l.route[i],w.walls,.6),id);
+  for(let i=0;i<10;i++)a.deepEqual(regions.create(48+i,id).walls,w.walls)
+ }
+});
+test('014 fixed resource, chest and mission positions remain identical to verified 013 coordinates',()=>{
+ const hash=require('node:crypto'),expected={
+  north:'8d8f9c8c43de482692b2a75dbd83b396eaf0642aad9c5ec8f8b894df04cf3724',
+  ash:'3f60381e1b64e499536498a5ed18e1bc5d63063701afd5be88da2b1928047142',
+  rift:'982e9b2e362167897117a6c33c1d075a2b22cbf8399b678af277f3c3fbd16740'};
+ for(const id of prog.rids){
+  const w=regions.create(47,id),simple=arr=>arr.map(q=>[q.x,q.y,q.type||q.nodeType||q.variant||'',q.tier??null]);
+  const data=JSON.stringify([simple(w.items),simple(w.nodes),simple(w.contract.steps),simple(w.enemies)]);
+  a.equal(hash.createHash('sha256').update(data).digest('hex'),expected[id]);
+ }
+});
+test('014 old depletion keys, banked fortifications and progress survive the landscape update',()=>{
+ const before=hardWorld(zero),chest=before.items.find(q=>q.hardKey);
+ hardship.mark(before,chest);const saved=hardship.secure({...fortSave(),metal:80,runs:1},before);
+ const w=hardWorld(saved);a.ok(!w.items.some(q=>q.hardKey===chest.hardKey));a.equal(saved.metal,80);
+ const buildWorld=fortWorld(saved),cell=freeCell(buildWorld,saved),next=fort.change(saved,buildWorld,b.home,'build',cell,'wall').next;
+ a.ok(next);a.ok(!b.free(fort.pos(cell),fortWorld(next).walls));a.equal(next.runs,1)
+});
+test('014 rendered terrain atlas is available in the correct size and readable for all three regions',()=>{
+ const buf=fs.readFileSync(__dirname+'/terrain.webp');a.equal(buf.toString('ascii',0,4),'RIFF');a.equal(buf.toString('ascii',8,12),'WEBP');
+ // Real asset is stored as a 1536×512 atlas (3 x 512 px).
+ a.ok(buf.length>10000&&buf.length<500000);
+ const ctxCalls=[],gradient={addColorStop(){}};
+ const ctx=new Proxy({createLinearGradient:()=>gradient,createRadialGradient:()=>gradient,drawImage(img,...args){if(img.url==='./terrain.webp')ctxCalls.push(args)}},{get:(o,k)=>o[k]??(()=>{})});
+ class Image{set src(v){this.url=v;this.onload()}}
+ const scene=vm.runInNewContext(read('engine.js')+';'+read('supply.js')+';'+read('render.js')+';engine.viewport(896,414,1);engine.load(["terrain"]);drawScene',{innerWidth:896,innerHeight:414,devicePixelRatio:1,BZ:b,Progress:prog,Regions:regions,Image,document:{querySelector:()=>({getContext:()=>ctx})}});
+ for(const [i,id] of prog.rids.entries()){
+  ctxCalls.length=0;const w=regions.create(47,id);scene({world:w,p:{...b.home},level:1,t:0,dir:0});
+  a.ok(ctxCalls.length>0&&ctxCalls.every(q=>q[0]===i*512&&q[2]===512&&q[3]===512),id);
+ }
 });

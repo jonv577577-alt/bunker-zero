@@ -2,17 +2,23 @@
 from pathlib import Path
 exec(compile(Path('art/nordwald.py').read_text(),'art/nordwald.py','exec'))
 s.cycles.samples=12
-copper=material('Oxidized copper','a46a42',.36)
-purple=material('Ion crystal','6266ba',.4,1.2)
-yellow=material('Old industrial enamel','d19a43',.25)
-leaf=material('Silica fiber','77a86d')
+copper=material('Oxidized copper','75533b',.36)
+purple=material('Ion crystal','557680',.35,.10)
+yellow=material('Old industrial enamel','82775d',.25)
+leaf=material('Silica fiber','586c4a')
 for i in range(9):
  root=empty('Expedition prop',rot=pi/4)
  if i==0:
-  for x,y,z in [(-.42,-.25,.25),(.2,-.12,.39),(.35,.25,.25),(-.28,.32,.5),(0,0,.62)]:
-   ball((x,y,z),(.6,.56,.6),leaf,2)
-   for j in range(3):limb((x,y,z),(x+.14*cos(j*2.1),y+.14*sin(j*2.1),z+.48),.035,green)
-  box((0,0,.05),(1.2,1.0,.10),slate,.08)
+  random.seed(23)
+  # Hardy dry grass and leaves grow directly from the ground, no collectible pedestal.
+  for j in range(16):
+   a=random.uniform(0,2*pi);r=random.uniform(.10,.55);x=r*cos(a);y=r*sin(a)
+   h=random.uniform(.27,.73);lean=random.uniform(.09,.24)
+   limb((x,y,.02),(x+lean*cos(a),y+lean*sin(a),h),.026,leaf)
+   for k in range(2):
+    t=.38+k*.32
+    o=ball((x+lean*cos(a)*t,y+lean*sin(a)*t,h*t),(.09,.035,.24),leaf,2)
+    o.rotation_euler=(.52,.22,a)
  elif i==1:
   box((0,0,.27),(1.21,.95,.54),ink,.04)
   box((0,0,.56),(1.13,.91,.08),copper)
@@ -56,11 +62,13 @@ for i in range(9):
    h=.75+j*.22;pipe((x,y,h/2+.24),.18,h,purple,5,(.13,-.25+j*.13,.2*j))
    ball((x,y,h+.18),(.37,.37,.48),blue,1)
  elif i==8:
-  box((0,0,.25),(1.8,1.32,.48),slate,.14)
-  box((0,0,.67),(1.75,1.26,.42),copper,.13)
-  box((-.13,-.1,.94),(1.1,.84,.13),ink)
-  for x in [-.55,.55]:pipe((x,-.6,.24),.22,.32,jet,12,(pi/2,0,0))
-  for x in [-.63,.63]:box((x,-.67,.66),(.2,.05,.16),light)
+  box((0,0,.12),(1.95,1.20,.18),slate,.025)
+  for j in range(5):box((0,-.45+j*.22,.235),(1.91,.14,.095),material('Wet pallet wood','554c3f'),.014)
+  for x,y,h in [(-.54,-.18,.32),(.35,.18,.49),(.02,-.34,.25)]:
+   o=box((x,y,.28+h/2),(.63,.49,h),yellow,.035)
+   for dy in [-.19,.19]:box((x,y+dy,.29+h/2),(.66,.055,h+.025),ink,.008)
+  pipe((-.64,.36,.52),.19,.62,copper,12)
+  box((.32,-.36,.73),(.35,.21,.06),pale,.02)
  render('exp'+str(i),256,256,3.54,.55,12);clear_props()
 for i in range(5):
  root=empty('Fictional tool',rot=-.12)

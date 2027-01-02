@@ -2,8 +2,8 @@
 from pathlib import Path
 exec(compile(Path('art/nordwald.py').read_text(),'art/nordwald.py','exec'))
 s.cycles.samples=10
-clay=material('Ochre canvas','bf8350',.6)
-teal=material('Field teal','398d93',.6)
+clay=material('Ochre canvas','77634c',.6)
+teal=material('Field teal','506b62',.6)
 for i in range(4):
  root=empty('Living world',rot=pi/4)
  if i in (0,1):
@@ -47,8 +47,8 @@ for char in range(2):
   for sign in [-1,1]:
    limb((sign*.32,0,1.11),(sign*.37,-sign*sway*.14,.77),.17,col)
    ball((sign*.37,-sign*sway*.14,.72),(.17,.18,.20),skin)
-  ball((0,-.04,1.40),(.49,.45,.53),skin,3)
-  ball((0,.015,1.55),(.53,.48,.30),col,3)
-  box((0,-.21,1.54),(.45,.2,.08),col,.03)
-  for sign in [-1,1]:box((sign*.108,-.254,1.42),(.055,.02,.03),jet,.008)
+  ball((0,-.04,1.41),(.33,.32,.40),skin,3)
+  ball((0,.015,1.53),(.37,.35,.23),col,3)
+  box((0,-.16,1.52),(.31,.14,.055),col,.022)
+  for sign in [-1,1]:box((sign*.076,-.197,1.42),(.031,.015,.023),jet,.008)
   render('traveler'+str(char*3+frame),160,160,2.4,.63,10);clear_props()

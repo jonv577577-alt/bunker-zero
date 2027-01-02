@@ -34,7 +34,7 @@ ink=material('Graphite','111d2c',.36); slate=material('Titanium','3d5364',.52)
 pale=material('Pale steel','8399a3',.48); snow=material('Snow','d0e1e9')
 amber=material('Rescue orange','ff8b12');cream=material('Reflector','ffdb8c')
 blue=material('Cold glass','088995',.6);mint=material('Cryo','44f7ff',0,3)
-red=material('Oxide','bc2624');heat=material('Beacon','ff3417',0,5)
+red=material('Oxide','784137');heat=material('Beacon','d96a3f',0,2)
 light=material('Work lamp','ffb037',0,4); jet=material('Rubber','07121d')
 green=material('Moss','138a61'); med=material('Medical','42ffad',0,3)
 def empty(name,loc=(0,0,0),rot=0):
@@ -69,7 +69,7 @@ def render(name,w,h,span,up,samples=10):
 def agent(enemy):
  global root
  root=empty('Raider' if enemy else 'Ranger')
- group=root;coat=red if enemy else amber;visor=heat if enemy else mint
+ group=root;group.scale=(.90,.90,1.12);coat=material('Raider worn fabric','51443d') if enemy else material('Scout winter fatigues','646957');visor=material('Dark amber optics','b67d51',.3,.15) if enemy else material('Dark optical glass','527d83',.45,.1)
  # Lift, swing and plant each boot. The torso, gun and helmet share a separate pivot.
  legs=[]
  for sign in (-1,1):
@@ -94,20 +94,20 @@ def agent(enemy):
  for j in [-1,0,1]:box((j*.159,-.274,.986),(.135,.085,.206),ink)
  for a in [-1,1]:
   box((a*.211,0,1.192),(.113,.506,.13),ink)
-  box((a*.219,-.25,1.152),(.083,.04,.09),cream)
+  box((a*.219,-.25,1.152),(.083,.04,.09),slate)
   box((a*.34,.29,1.08),(.125,.157,.412),pale,.05)
   pipe((a*.34,.29,1.26),.067,.076,coat)
  pipe((0,0,1.302),.295,.158,jet)
- head=empty('Helmet');head.parent=body;head.location=(0,-.079,1.555);root=head
+ head=empty('Helmet');head.parent=body;head.location=(0,-.079,1.485);head.scale=(.57,.67,.65);root=head
  ball((0,.01,.007),(.824,.775,.737),ink,3)
  box((0,-.264,.004),(.708,.267,.337),jet,.105)
- box((0,-.364,.038),(.579,.118,.183),red if enemy else blue,.056)
- box((0,-.426,.055),(.5,.03,.092),visor,.014)
+ box((0,-.364,.038),(.579,.118,.183),slate,.056)
+ box((0,-.426,.055),(.43,.03,.062),visor,.010)
  box((0,-.371,-.135),(.294,.151,.142),slate,.045)
  for j in [-1,0,1]:box((j*.066,-.448,-.139),(.028,.018,.08),jet,.004)
- ball((0,.014,.153),(.837,.797,.561),red if enemy else amber,3)
+ ball((0,.014,.153),(.837,.797,.561),coat,3)
  box((0,-.326,.189),(.708,.244,.079),ink,.032)
- box((0,-.075,.415),(.122,.312,.041),cream if not enemy else ink)
+ box((0,-.075,.415),(.122,.312,.041),slate if not enemy else ink)
  for a in [-1,1]:
   pipe((a*.39,0,.021),.148,.094,slate,12,(0,pi/2,0))
   pipe((a*.444,0,.021),.088,.035,coat,10,(0,pi/2,0))
@@ -115,12 +115,12 @@ def agent(enemy):
  arms=[]
  for a in (-1,1):
   arm=empty('Shoulder');arm.parent=body;arm.location=(a*.365,-.015,1.188);root=arm
-  ball((0,0,0),(.344,.393,.349),coat)
+  ball((0,0,0),(.285,.34,.29),coat)
   elbow=(a*.058,-.177,-.295)
   hand=(a*.026,-.413,-.432) if enemy else ((.122,-.741,-.072) if a==-1 else (-.186,-.472,-.098))
-  limb((0,0,0),elbow,.235,coat);limb(elbow,hand,.183,slate)
-  ball(hand,(.235,.225,.216),jet)
-  if enemy:box((hand[0],hand[1]-.105,hand[2]),(.165,.063,.087),heat)
+  limb((0,0,0),elbow,.195,coat);limb(elbow,hand,.155,slate)
+  ball(hand,(.18,.19,.18),jet)
+  if enemy:box((hand[0],hand[1]-.105,hand[2]),(.115,.05,.06),red)
   arms.append(arm)
  gun=empty('Weapon');gun.parent=body;gun.location=(.146,-.29,1.128);root=gun
  if not enemy:
@@ -171,6 +171,7 @@ def agent(enemy):
  group.location=(0,0,0)
  s.frame_start=1;s.frame_end=80;s.render.use_persistent_data=True
  s.render.resolution_x=160;s.render.resolution_y=160;cam.data.ortho_scale=3.36
+ s.cycles.samples=18
  for frame in range(1,81):
   s.frame_set(frame)
   x,y,_=group.location
@@ -182,7 +183,14 @@ if mode in ('scout','raider'):agent(mode=='raider')
 def station(level=1):
  global root
  root=empty('Station 07',(0,0,0),-.23)
- concrete=material('Arctic concrete','596c7b')
+ concrete=material('Arctic concrete','626968')
+ nodes=concrete.node_tree.nodes;links=concrete.node_tree.links
+ p=nodes.get('Principled BSDF');p.inputs['Roughness'].default_value=.90
+ noise=nodes.new('ShaderNodeTexNoise');noise.inputs['Scale'].default_value=28;noise.inputs['Detail'].default_value=4
+ ramp=nodes.new('ShaderNodeValToRGB');ramp.color_ramp.elements[0].color=(.043,.048,.044,1);ramp.color_ramp.elements[1].color=(.24,.26,.24,1)
+ links.new(noise.outputs['Fac'],ramp.inputs[0]);links.new(ramp.outputs[0],p.inputs['Base Color'])
+ bump=nodes.new('ShaderNodeBump');bump.inputs['Strength'].default_value=.27;bump.inputs['Distance'].default_value=.045
+ links.new(noise.outputs['Fac'],bump.inputs['Height']);links.new(bump.outputs[0],p.inputs['Normal'])
  box((0,0,.14),(3.58,2.58,.28),ink,.095)
  box((0,0,.78),(3.27,2.27,1.41),concrete,.14)
  box((0,0,1.43),(3.47,2.49,.22),slate,.075)
@@ -270,38 +278,40 @@ def station(level=1):
 def pine(index):
  global root
  root=empty('Fir');random.seed(71+index)
- bark=material('Bark','493b33');needle=material('Needle','153442');tip=material('Tip','27525c')
- pipe((0,0,.49),.099,.96,bark,8)
- for i in range(4):
-  r=(.755-.123*i)*(1 if not index else .86)
-  z=.719+i*.457
-  for j in range(8):
-   a=j*pi/4+i*2.46+random.random()*.21
-   length=r*(.83+random.random()*.27)
-   # Each sloped bough carries its own cap of snow.
-   for k in range(2):
-    dist=length*(.49-.057*k);h=z+.085*k+random.random()*.052
-    o=ball((dist*cos(a),dist*sin(a),h),(length*(1.285-.217*k),r*(.709-.117*k),.29-.095*k),snow if k else (tip if j%3 else needle),1 if k==0 else 2)
-    o.rotation_euler=(0,.48+.112*i,a)
-  B.ops.mesh.primitive_cone_add(vertices=10,radius1=r*.824,radius2=.041,depth=.94,location=(0,0,z+.331))
-  o=B.context.object;o.data.materials.append(needle);o.parent=root
- B.ops.mesh.primitive_cone_add(vertices=9,radius1=.268,radius2=.008,depth=.822,location=(0,0,2.447))
- o=B.context.object;o.data.materials.append(snow);o.parent=root
+ bark=material('Bark','49423a');needle=material('Needle','23352f');tip=material('Tip','344941')
+ pipe((0,0,1.10),.075,2.20,bark,9)
+ # Irregular taper and alternating long, short branches. Rounded angular needles
+ # with broken snow caps instead of a stack of geometric cones.
+ for i in range(9):
+  z=.53+i*.24;r=.80*(1-i/10)**.77*(1 if not index else .86)
+  for j in range(6):
+   a=j*pi/3+i*2.41+random.uniform(-.26,.26)
+   length=r*random.uniform(.71,1.24);h=z+random.uniform(-.045,.07)
+   limb((0,0,h+.14),(length*cos(a),length*sin(a),h-.12),.035,bark)
+   for k in range(3):
+    t=.28+k*.29;loc=(length*t*cos(a),length*t*sin(a),h+.075-.19*t)
+    o=ball(loc,(length*.55,r*.49*(1-.17*k),.20-.023*k),tip if (j+k)%3 else needle,2)
+    o.rotation_euler=(0,.21,a)
+    if random.random()<.57:
+     o=ball((loc[0],loc[1],loc[2]+.072),(length*.41,r*.31,.085),snow,2);o.rotation_euler=(0,.22,a)
+ pipe((0,0,2.47),.025,.36,bark)
+ for j in range(4):
+  a=j*pi*.5;ball((.06*cos(a),.06*sin(a),2.50),(.17,.17,.38),needle,2)
 def prop(index):
  global root
  if index<2:pine(index);span=3.25;up=1.165
  elif index==2:
   root=empty('Granite');span=2;up=.341
   for x,y,z,r in [(-.339,0,.28,.899),(.29,.156,.35,1.03),(.159,-.349,.16,.671),(-.494,-.277,.159,.45)]:
-   ball((x,y,z),(r,r*.916,r*.93),slate,1)
-   ball((x,y,z+.267*r),(r*.931,r*.858,r*.479),snow,2)
+   o=ball((x,y,z),(r,r*.83,r*.75),material('Dark weathered stone','555d5e'),2);o.rotation_euler=(.38,.22,x+2*y)
+   o=ball((x-.05,y+.03,z+.23*r),(r*.86,r*.68,r*.24),snow,2);o.rotation_euler=(.17,.24,x+2*y)
  elif index==3:
   root=empty('Barrier',rot=-.51);span=2.12;up=.424
   box((0,0,.143),(1.57,.745,.286),ink,.044)
-  box((0,0,.609),(1.415,.514,1.112),pale,.07)
-  box((0,-.266,.658),(1.386,.026,.37),ink,.008)
-  for i in range(5):box((i*.255-.516,-.284,.66),(.119,.022,.377),amber,.005,(0,.382,0))
-  box((0,0,1.18),(1.438,.551,.141),snow,.054)
+  box((0,0,.585),(1.415,.56,.99),material('Old concrete','62696a'),.025)
+  box((0,-.291,.66),(1.386,.018,.29),ink,.006)
+  for i in range(5):box((i*.255-.516,-.284,.66),(.119,.022,.25),material('Faded hazard paint','8b7856'),.005,(0,.382,0))
+  box((0,0,1.09),(1.438,.551,.075),snow,.018)
   for x in [-.557,.557]:pipe((x,.054,1.274),.046,.123,slate)
  else:
   root=empty('Resupply',rot=(-.435 if index==4 else .37));span=1.65;up=.251

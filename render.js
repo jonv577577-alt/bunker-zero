@@ -45,7 +45,7 @@ const drawScene=(()=>{
  }
  const rnd=BZ.rng(997);
  const terrainNoise=(x,y,n)=>((Math.imul(x+123,73856093)^Math.imul(y+719,19349663)^Math.imul(n+23,83492791))>>>0)/4294967296;
- const flakes=Array.from({length:70},()=>[rnd(),rnd(),rnd()]);
+ const flakes=Array.from({length:36},()=>[rnd(),rnd(),rnd()]);
  function poly(c,...v){g.fillStyle=c;g.beginPath();g.moveTo(v[0],v[1]);for(let i=2;i<v.length;i+=2)g.lineTo(v[i],v[i+1]);g.closePath();g.fill()}
  function rect(c,...v){g.fillStyle=c;g.fillRect(...v)}
  function oval(c,x,y,a,b){g.fillStyle=c;g.beginPath();g.ellipse(x,y,a,b,0,0,tau);g.fill()}
@@ -100,7 +100,7 @@ const drawScene=(()=>{
   const color=mast?'#85ffe5':pack?'#ff9667':Supply.colors[idx];
   const size=mast?2.89:pack?1.14:1.57+o.tier*.057;
   shade(0,0,size*.48,size*.246);
-  glow(0,-.21,active?1.12:.78,color+(active?'ab':'60'));
+  if(active)glow(0,-.21,.86,color+'70');
   if(images.supply)g.drawImage(images.supply,idx%3*256,Math.floor(idx/3)*256,256,256,-size/2,-size/2-(mast?.89:pack?.211:.26),size,size);
   else cube(0,0,.44,.22,.39,color,'#695137','#26394e');
   const y=-(mast?2.36:pack?.91:1.078)+.054*Math.sin(t*3+o.x);
@@ -164,11 +164,11 @@ const drawScene=(()=>{
  function resource(o,t,world){
   const c=o.nodeType==='contract',on=c&&o===world.contract?.steps[world.contract.index],def=c?{sprite:world.region==='north'&&world.contract.steps.indexOf(o)>0?8:4,color:'#dca9ff'}:Regions.nodeInfo[o.nodeType];
   const color=def.color,r=c?1.1:.55;
-  oval(o.done?'#508b7e26':color+'34',0,.02,r,r*.49);
+  if(c||world.work?.node===o)oval(o.done?'#508b7e20':color+'24',0,.02,r,r*.49);
   if(o.done)g.globalAlpha=.46;
   if(!expSprite(def.sprite,c?3.5:2.55))cube(0,0,r*.7,r*.35,c?.8:.45,color,'#233c48','#172c36');
   if(on){glow(0,-.55,1.04,'#c4a0ff3b');line('#e3bbff',.05,-.13,-1.7,-.02,-1.5,.12,-1.7)}
-  else if(!c)glow(0,-.46,.45,color+'45');
+  else if(!c&&world.work?.node===o)glow(0,-.46,.45,color+'45');
   if(on||!c&&world.work?.node===o){
    g.font='700 .23px Arial';g.textAlign='center';g.fillStyle='#061521d9';const text=c?o.name:Regions.label(o),w=Math.max(1.05,text.length*.11);
    g.fillRect(-w/2,-1.65,w,.28);g.fillStyle=color;g.fillText(text,0,-1.44)
@@ -212,7 +212,7 @@ const drawScene=(()=>{
    if(hero&&beam){g.translate(-Math.cos(dir)*.095,-Math.sin(dir)*.055)}
    g.drawImage(image,cell*160,row*160,160,160,-size*.5,-size*(.5+.67/3.36),size,size);g.restore();
    if(hero&&beam){const x=Math.cos(dir)*.55,y=Math.sin(dir)*.31-.69;glow(x,y,.46,'#ffd076ab');oval('#fff7d2',x,y,.09,.047)}
-   if(!hero){
+   if(!hero&&(e.hp<e.max||e.wind>0||Math.hypot(dx,dy)<5)){
     rect('#182437',-.334,-1.53,.668,.081);rect('#ff6548',-.32,-1.518,.64*e.hp/e.max,.056);
     if(e.tactics?.plates)for(let i=0;i<e.tactics.initial;i++)rect(i<e.tactics.plates?'#87dce8':'#253b4a',-.32+i*.21,-1.42,.17,.043)
    }
@@ -255,7 +255,7 @@ const drawScene=(()=>{
  return function({p,world,level,t,beam,hit,dir,walk,drone,buildTime=-10,gun,loot,manual}){
   let w=engine.w,h=engine.h,r=engine.dpr;
   if(w!==W||h!==H||r!==dpr){
-   W=w;H=h;dpr=r;S=Math.min(W/9,H/6.8);
+   W=w;H=h;dpr=r;S=Math.min(W/10.3,H/7.45);
    fog=g.createRadialGradient(W/2,H/2,H*.19,W/2,H/2,Math.hypot(W,H)*.54);fog.addColorStop(0,'#14243200');fog.addColorStop(1,'#071628cf')
   }
   const palette=typeof Progress!=='undefined'&&Progress.regions[world.region]?.colors||['#172d40','#85a4b6','#c9ebf3','#385362'];
@@ -271,13 +271,49 @@ const drawScene=(()=>{
   const X=(a,b)=>(a-p.x-b+p.y)*.72,Y=(a,b)=>(a-p.x+b-p.y)*.36;
   const n=world.size||BZ.N;
   poly(palette[1],X(0,0),Y(0,0),X(n,0),Y(n,0),X(n,n),Y(n,n),X(0,n),Y(0,n));
-  // Stable detail tiles near the camera only: a much larger map does not multiply draw work.
+  // Orthographic Blender ground atlas in world space. Adjacent tiles mirror so
+  // opposite edges meet instead of revealing a square texture grid.
+  if(images.terrain&&world.landscape){
+   const tile=8,frame=world.region==='ash'?1:world.region==='rift'?2:0;
+   const reach=Math.ceil((W/S+H/S)*.95)+tile;
+   g.save();
+   for(let a=Math.floor((p.x-reach)/tile);a<=Math.floor((p.x+reach)/tile);a++)
+   for(let b=Math.floor((p.y-reach)/tile);b<=Math.floor((p.y+reach)/tile);b++){
+    const x=a*tile,y=b*tile,px=X(x+tile/2,y+tile/2),py=Y(x+tile/2,y+tile/2);
+    if(Math.abs(px)>W/S/2+tile||Math.abs(py)>H/S/2+tile/2)continue;
+    g.save();g.translate(px,py);g.transform(.72,.36,-.72,.36,0,0);g.scale(a%2?-1:1,b%2?-1:1);
+    g.drawImage(images.terrain,frame*512,0,512,512,-tile/2-.025,-tile/2-.025,tile+.05,tile+.05);g.restore()
+   }
+   // Worn, broad emergency trail links actual navigable corridors.
+   const route=world.landscape.route;
+   g.lineCap='round';g.lineJoin='round';
+   for(let i=1;i<route.length;i++){
+    const a=route[i-1],b=route[i],dx=b.x-a.x,dy=b.y-a.y,len=Math.hypot(dx,dy);
+    if(Math.min(BZ.dist(p,a),BZ.dist(p,b))>reach+len)continue;
+    for(let j=0;j<len;j+=.25){
+     const u=j/len,wx=a.x+dx*u,wy=a.y+dy*u;
+     if(BZ.dist({x:wx,y:wy},p)>reach)continue;
+     const q=terrainNoise(i,j*40|0,17),v=terrainNoise(i,j*28|0,19);
+     const x=X(wx,wy),y=Y(wx,wy);
+     oval(palette[3]+'16',x+(q-.5)*.27,y+(v-.5)*.13,.52+q*.18,.18+v*.10);
+     for(const offset of [-.23,.23])oval(palette[0]+'13',X(wx-dy/len*offset,wy+dx/len*offset),Y(wx-dy/len*offset,wy+dx/len*offset),.15+q*.06,.055);
+    }
+   }
+   // A low-contrast perimeter is drawn only near the true traversal limit.
+   if(Math.min(p.x,p.y,n-p.x,n-p.y)<reach){
+    const edges=[[{x:.5,y:.5},{x:n-.5,y:.5}],[{x:n-.5,y:.5},{x:n-.5,y:n-.5}],[{x:n-.5,y:n-.5},{x:.5,y:n-.5}],[{x:.5,y:n-.5},{x:.5,y:.5}]];
+    g.setLineDash([.18,.44]);for(const [a,b] of edges)line('#ced5d050',.045,X(a.x,a.y),Y(a.x,a.y),X(b.x,b.y),Y(b.x,b.y));g.setLineDash([]);
+   }
+   g.restore();
+  }else{
+  // Vector fallback while the texture loads.
   for(let a=Math.max(0,Math.floor(p.x-15));a<Math.min(n,p.x+15);a++)for(let b=Math.max(0,Math.floor(p.y-15));b<Math.min(n,p.y+15);b++){
    const q=terrainNoise(a,b,0),j=terrainNoise(a,b,1),x=X(a+q,b+j),y=Y(a+q,b+j);
    if(Math.abs(x)>W/S/2+2||Math.abs(y)>H/S/2+2)continue;
    if(q>.46)oval(j>.5?palette[2]+'2c':palette[3]+'2c',x,y,q*.78,q*.35);
    else if(q>.14)line(palette[2]+'4a',.023,x,y,x+j*.25,y+j*.105);
    else line(palette[3]+'99',.025,x-.06,y-.09,x,y,x+.05,y-.16)
+  }
   }
   // Distinct wide lanes through the industrial yards and marked research sites.
   if(world.region==='ash'){
@@ -295,11 +331,11 @@ const drawScene=(()=>{
   sky.addColorStop(0,palette[2]+'33');sky.addColorStop(.48,palette[2]+'24');sky.addColorStop(1,palette[3]+'17');
   rect(sky,-W/S,-H/S,2*W/S,2*H/S);
   const hx=X(8,8),hy=Y(8,8);
-  for(let i=0;i<40;i++){
+  if(!world.landscape)for(let i=0;i<40;i++){
    const a=8.5+i*.61,b=7.7+Math.sin(i*.27)*.42;
    for(let j of [-1,1])line('#38536255',.1,X(a,b+j*.34),Y(a,b+j*.34),X(a+.46,b+j*.34),Y(a+.46,b+j*.34))
   }
-  oval(world.fort?.raid?'#f8503c20':'#2fffd22b',hx,hy,2.34,1.17);g.strokeStyle=world.fort?.raid?'#ff7d55bb':'#88ffddaa';g.lineWidth=.033;g.setLineDash([.15,.11]);g.beginPath();g.ellipse(hx,hy,2.34,1.17,0,0,tau);g.stroke();g.setLineDash([]);
+  oval(world.fort?.raid?'#f8503c20':'#80b9a515',hx,hy,2.34,1.17);g.strokeStyle=world.fort?.raid?'#ff7d55bb':'#98b9a47c';g.lineWidth=.033;g.setLineDash([.15,.11]);g.beginPath();g.ellipse(hx,hy,2.34,1.17,0,0,tau);g.stroke();g.setLineDash([]);
   const active=world.relay?Supply.nearest(world,p,level):null;
   if(world.relay?.phase==='charging'){
    const q=world.relay,x=X(q.x,q.y),y=Y(q.x,q.y);
@@ -333,13 +369,13 @@ const drawScene=(()=>{
   for(const o of objects)if(o.kind){
    const x=X(o.x,o.y),y=Y(o.x,o.y);
    const radius=o.kind==='bunker'?1.99:o.kind==='tree'?o.h*.8:.82;
-   shade(x,y,radius*1.31,radius*.66,'#172c49a4');
-   g.save();g.translate(x,y);g.rotate(.37);shade(radius*.95,0,radius*1.85,radius*.46,'#182e527f');g.restore()
+   shade(x,y,radius*1.12,radius*.55,'#18272f78');
+   g.save();g.translate(x,y);g.rotate(.37);shade(radius*.72,0,radius*1.55,radius*.38,'#17272d65');g.restore()
   }
   for(let o of objects){
    const x=X(o.x,o.y),y=Y(o.x,o.y);
    g.save();g.translate(x,y);
-   if(o.kind&&Math.abs(x)<1.03&&y>0&&y<3)g.globalAlpha=.36;
+   if(o.kind&&Math.abs(x)<1.28&&y>0&&y<3.2)g.globalAlpha=.29;
    if(o.kind==='bunker')bunker(level,t);
    else if(o.kind==='fort'){
     const i=o.hp<=0?5:o.type==='door'?(o.open?4:1):o.type==='trap'?2:o.type==='lamp'?3:0;
@@ -354,7 +390,7 @@ const drawScene=(()=>{
    else if(['tank','pipe','crystal'].includes(o.kind)){
     const i=o.kind==='tank'?5:o.kind==='pipe'?6:7;
     if(!expSprite(i,3.0*o.h))cube(0,0,.62,.31,o.h,palette[2],palette[3],palette[0])
-   }else if(o.kind==='tree'&&images.field)prop(Math.floor(o.x*10)%2,3.29*o.h,1.177*o.h);
+   }else if(o.kind==='tree'&&images.field)prop(Math.floor(o.x*10)%2,2.85*o.h,.995*o.h);
    else if(o.kind==='rock'&&images.field)prop(2,1.82,.31);
    else if(o.kind==='ruin'&&images.field)prop(3,2.05,.41);
    else if(o.kind==='tree')tree(o.h);
@@ -377,7 +413,7 @@ const drawScene=(()=>{
    g.restore()
   }
   if(gun)ballistics(gun,X,Y,t,manual);
-  if(loot?.shield)oval('#65ecff26',0,-.66,.63,.79);
+  if(loot?.shield&&hit>0)oval('#65ecff26',0,-.66,.63,.79);
   if(t-buildTime<1.24){
    const phase=(t-buildTime)/1.24;
    g.save();g.globalAlpha=1-phase;g.strokeStyle='#90fff0';g.lineWidth=.042;
@@ -409,7 +445,7 @@ const drawScene=(()=>{
   }
   // Screen-space labels are sorted by interaction relevance and placed out of one another's way.
   const labelBoxes=[];
-  for(const o of objects.filter(q=>q.lifeType).sort((a,b)=>BZ.dist(a,p)-BZ.dist(b,p))){
+  for(const o of objects.filter(q=>q.lifeType&&(BZ.dist(q,p)<4.5||q.lifeType==='event'&&world.life?.tracked)).sort((a,b)=>BZ.dist(a,p)-BZ.dist(b,p))){
    const f=Living.factions[o.faction],c=f?.color||'#ffdc85',px=centerX+X(o.x,o.y)*S,py=centerY+Y(o.x,o.y)*S;
    if(px<12||px>W-12||py<0||py>H)continue;
    const label=o.lifeType==='camp'?f.name:o.lifeType==='npc'?o.name+(o.role==='scout'?' · Späher':''):Living.label(o),size=10;

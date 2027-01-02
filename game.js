@@ -628,7 +628,7 @@ function startRaid(automatic=false){
 }
 $('raidStart').onclick=()=>startRaid(false);
 Score.setup();
-engine.load(['fortify','supply','cover','station','field','scout','raider','drone','modules','interior','residents','expedition','weapons','spread','carbine','needle','ion','living','travelers']);
+engine.load(['terrain','fortify','supply','cover','station','field','scout','raider','drone','modules','interior','residents','expedition','weapons','spread','carbine','needle','ion','living','travelers']);
 engine.register('title',{fps:30,draw:()=>titleScreen(engine,s,started)})
  .register('help',{fps:10,draw:()=>titleScreen(engine,s,started)})
  .register('game',{enter:()=>{started=true;hud()},update:simulate,draw:()=>{hud();renderGame()}})

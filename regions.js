@@ -1,6 +1,6 @@
 'use strict';
 (function(root){
- const BZ=root.BZ||require('./core'),P=root.Progress||require('./progression');
+ const BZ=root.BZ||require('./core'),P=root.Progress||require('./progression'),Landscape=root.Landscape||require('./landscape');
 const hardship=()=>root.Hardship||(typeof require==='function'?require('./hardship'):null);
  const nodeInfo={fiber:{label:'Faserpflanze',color:'#83dfa3',sprite:0,time:1.1},parts:{label:'Schrottlager',color:'#ffbd71',sprite:1,time:1.3},data:{label:'Datenterminal',color:'#7adfff',sprite:2,time:1.8},ammo:{label:'Energievorrat',color:'#deb5ff',sprite:3,time:1.2}};
  const d=BZ.dist;
@@ -57,7 +57,7 @@ const hardship=()=>root.Hardship||(typeof require==='function'?require('./hardsh
     w.enemies.push({...p,variant:kind,max,hp:max});break
    }
   }
-  BZ.index(w.walls);reveal(w,BZ.home,0);return w
+  Landscape.apply(w);BZ.index(w.walls);reveal(w,BZ.home,0);return w
  }
  function reveal(w,p,bonus,multiplier=1){
   if(!w.visited)return;
