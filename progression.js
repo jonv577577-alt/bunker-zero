@@ -5,25 +5,25 @@
  const materials=['fiber','parts','data'];
  const names={metal:'Metall',fiber:'Faser',parts:'Bauteile',data:'Daten'};
  const tech=[
-  {id:'salvage',name:'Bergung',branch:'survival',cost:{metal:4},req:[],desc:'Rohstoffe 35% schneller bergen, Traglast +20.'},
-  {id:'weave',name:'Schutzgewebe',branch:'survival',cost:{metal:5,fiber:3},req:['salvage'],desc:'15 zusätzliche Schutzpunkte beim Start.'},
-  {id:'stamina',name:'Ausdauerpaket',branch:'survival',cost:{metal:7,fiber:4},req:['weave'],facility:['dorm',1],desc:'Sprintausdauer +50%.'},
-  {id:'ammo',name:'Munitionslogistik',branch:'survival',cost:{metal:7,parts:3,data:2},req:['salvage','optics'],facility:['workshop',1],desc:'50% mehr Reservemunition bei neuen Expeditionen.'},
-  {id:'ballistics',name:'Waffenbau',branch:'arms',cost:{metal:5,parts:1},req:[],desc:'Schaltet die Waffenforschung frei.'},
-  {id:'scatter',name:'Breitstreuer',branch:'arms',cost:{metal:6,parts:2},req:['ballistics'],desc:'Bauplan: Bruchhammer.'},
-  {id:'repeater',name:'Repetierwerk',branch:'arms',cost:{metal:9,parts:2,data:1},req:['ballistics'],facility:['workshop',1],desc:'Bauplan: Sturmkarabiner.'},
-  {id:'precision',name:'Präzisionsmechanik',branch:'arms',cost:{metal:12,parts:3,data:2},req:['repeater','optics'],facility:['workshop',1],desc:'Bauplan: Frostnadel.'},
-  {id:'pulse',name:'Ionentechnik',branch:'arms',cost:{metal:15,parts:4,data:4},req:['precision','signal'],facility:['workshop',2],desc:'Bauplan: Ionenlanze.'},
-  {id:'scout',name:'Kartografie',branch:'world',cost:{metal:5,data:1},req:[],desc:'Schaltet das Aschewerk frei.'},
-  {id:'optics',name:'Sensorsystem',branch:'world',cost:{metal:4,fiber:2,data:2},req:['scout'],desc:'Erhöht Karten-Aufklärungsradius.'},
-  {id:'signal',name:'Tiefensignal',branch:'world',cost:{metal:8,parts:2,data:3},req:['scout','optics'],contract:'ash',desc:'Öffnet den Signalbruch nach einem gesicherten Aschewerk-Auftrag.'}
+  {id:'salvage',name:'Bergung',branch:'survival',cost:{metal:8},req:[],desc:'Rohstoffe 35% schneller bergen, Traglast +20.'},
+  {id:'weave',name:'Schutzgewebe',branch:'survival',cost:{metal:11,fiber:6},req:['salvage'],desc:'15 zusätzliche Schutzpunkte beim Start.'},
+  {id:'stamina',name:'Ausdauerpaket',branch:'survival',cost:{metal:15,fiber:8},req:['weave'],facility:['dorm',1],desc:'Sprintausdauer +50%.'},
+  {id:'ammo',name:'Munitionslogistik',branch:'survival',cost:{metal:16,parts:6,data:4},req:['salvage','optics'],facility:['workshop',1],desc:'50% mehr Reservemunition bei neuen Expeditionen.'},
+  {id:'ballistics',name:'Waffenbau',branch:'arms',cost:{metal:10,parts:2},req:[],desc:'Schaltet die Waffenforschung frei.'},
+  {id:'scatter',name:'Breitstreuer',branch:'arms',cost:{metal:13,parts:4},req:['ballistics'],desc:'Bauplan: Bruchhammer.'},
+  {id:'repeater',name:'Repetierwerk',branch:'arms',cost:{metal:20,parts:5,data:2},req:['ballistics'],facility:['workshop',1],desc:'Bauplan: Sturmkarabiner.'},
+  {id:'precision',name:'Präzisionsmechanik',branch:'arms',cost:{metal:26,parts:7,data:4},req:['repeater','optics'],facility:['workshop',1],desc:'Bauplan: Frostnadel.'},
+  {id:'pulse',name:'Ionentechnik',branch:'arms',cost:{metal:33,parts:9,data:8},req:['precision','signal'],facility:['workshop',2],desc:'Bauplan: Ionenlanze.'},
+  {id:'scout',name:'Kartografie',branch:'world',cost:{metal:11,data:2},req:[],desc:'Schaltet das Aschewerk frei.'},
+  {id:'optics',name:'Sensorsystem',branch:'world',cost:{metal:9,fiber:4,data:4},req:['scout'],desc:'Erhöht Karten-Aufklärungsradius.'},
+  {id:'signal',name:'Tiefensignal',branch:'world',cost:{metal:18,parts:5,data:6},req:['scout','optics'],contract:'ash',desc:'Öffnet den Signalbruch nach einem gesicherten Aschewerk-Auftrag.'}
  ];
  const weapons={
-  pistol:{name:'K-12',role:'Notfallwaffe',damage:1,range:7.4,mag:12,reserve:null,delay:.183,reload:1.18,pellets:1,velocity:28,color:'#ffd377',description:'Verlässliche Standardwaffe · unbegrenzte Ersatzmunition.'},
-  spread:{name:'Bruchhammer',role:'Nahbereich',unlock:'scatter',cost:{metal:8,parts:2},damage:1,range:4.7,mag:5,reserve:20,delay:.48,reload:1.52,pellets:5,spread:.21,velocity:25,color:'#ffac65',description:'Fünf Projektile in einem Streufächer. Stark auf kurze Distanz.'},
-  carbine:{name:'Sturmkarabiner',role:'Dauerfeuer',unlock:'repeater',facility:['workshop',1],cost:{metal:12,parts:3},damage:1,range:8.7,mag:20,reserve:60,delay:.11,reload:1.42,pellets:1,velocity:33,color:'#f9dc97',description:'Schnelle Schussfolge und großes Magazin. Hoher Verbrauch.'},
-  needle:{name:'Frostnadel',role:'Distanz',unlock:'precision',facility:['workshop',1],cost:{metal:16,parts:4,data:1},damage:4,range:12.3,mag:4,reserve:16,delay:.73,reload:1.85,pellets:1,velocity:46,color:'#8ddefe',description:'Langsamere, besonders starke Präzisionsschüsse aus großer Entfernung.'},
-  ion:{name:'Ionenlanze',role:'Durchschlag',unlock:'pulse',facility:['workshop',2],cost:{metal:20,parts:5,data:3},damage:3,range:10.2,mag:6,reserve:18,delay:.49,reload:1.68,pellets:1,pierce:1,velocity:37,color:'#dba0ff',description:'Energieprojektil durchschlägt einen zweiten Gegner auf derselben Linie.'}
+  pistol:{name:'K-12',role:'Notfallwaffe',damage:1,range:7.4,mag:12,reserve:24,delay:.19,reload:1.18,pellets:1,velocity:28,color:'#ffd377',description:'Verlässliche Standardwaffe · begrenzte Reserve · präzise Einzelschüsse.'},
+  spread:{name:'Bruchhammer',role:'Nahbereich',unlock:'scatter',cost:{metal:17,parts:5},damage:1,range:4.7,mag:5,reserve:12,delay:.48,reload:1.52,pellets:5,spread:.21,velocity:25,color:'#ffac65',description:'Fünf Projektile in einem Streufächer. Stark auf kurze Distanz.'},
+  carbine:{name:'Sturmkarabiner',role:'Dauerfeuer',unlock:'repeater',facility:['workshop',1],cost:{metal:27,parts:7},damage:1,range:8.7,mag:20,reserve:36,delay:.11,reload:1.42,pellets:1,velocity:33,color:'#f9dc97',description:'Schnelle Schussfolge und großes Magazin. Hoher Verbrauch.'},
+  needle:{name:'Frostnadel',role:'Distanz',unlock:'precision',facility:['workshop',1],cost:{metal:35,parts:9,data:3},damage:4,range:12.3,mag:4,reserve:10,delay:.73,reload:1.85,pellets:1,velocity:46,color:'#8ddefe',description:'Langsamere, besonders starke Präzisionsschüsse aus großer Entfernung.'},
+  ion:{name:'Ionenlanze',role:'Durchschlag',unlock:'pulse',facility:['workshop',2],cost:{metal:46,parts:12,data:7},damage:3,range:10.2,mag:6,reserve:12,delay:.49,reload:1.68,pellets:1,pierce:1,velocity:37,color:'#dba0ff',description:'Energieprojektil durchschlägt einen zweiten Gegner auf derselben Linie.'}
  };
  const regions={
   north:{name:'Nordwald',size:62,risk:1,desc:'Schneewald, alte Versorgungslager und verlorener Konvoi.',colors:['#172d40','#85a4b6','#c9ebf3','#385362'],mission:'Verlorener Konvoi',reward:{metal:7,parts:2,data:2},steps:[{name:'Notruf-Terminal',x:24,y:15,work:1.7},{name:'Konvoi-Ladung',x:43,y:43,work:2.4}]},

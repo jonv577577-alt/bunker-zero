@@ -21,3 +21,5 @@ bash art/interior.sh
 
 bash art/expedition.sh
 bash art/loadouts.sh
+
+bash art/living.sh

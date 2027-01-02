@@ -1,6 +1,7 @@
 'use strict';
 (function(root){
  const BZ=root.BZ||require('./core'),P=root.Progress||require('./progression');
+const hardship=()=>root.Hardship||(typeof require==='function'?require('./hardship'):null);
  const nodeInfo={fiber:{label:'Faserpflanze',color:'#83dfa3',sprite:0,time:1.1},parts:{label:'Schrottlager',color:'#ffbd71',sprite:1,time:1.3},data:{label:'Datenterminal',color:'#7adfff',sprite:2,time:1.8},ammo:{label:'Energievorrat',color:'#deb5ff',sprite:3,time:1.2}};
  const d=BZ.dist;
  function create(seed,region='north'){
@@ -58,9 +59,9 @@
   }
   BZ.index(w.walls);reveal(w,BZ.home,0);return w
  }
- function reveal(w,p,bonus){
+ function reveal(w,p,bonus,multiplier=1){
   if(!w.visited)return;
-  const radius=bonus?12:8,cell=4;
+  const radius=(bonus?12:8)*multiplier,cell=4;
   for(let x=Math.floor((p.x-radius)/cell);x<=Math.floor((p.x+radius)/cell);x++)for(let y=Math.floor((p.y-radius)/cell);y<=Math.floor((p.y+radius)/cell);y++)
    if(x>=0&&y>=0&&x*cell<w.size&&y*cell<w.size&&d(p,{x:x*cell+2,y:y*cell+2})<radius+2)w.visited.add(x+','+y)
  }
@@ -77,7 +78,7 @@
   if(!n||nearest(w,p)!==n)return {error:'Zu weit entfernt'};
   if(w.work?.node===n)return {error:'Vorgang läuft'};
   if(n.cost&&!Object.entries(n.cost).every(([k,v])=>(loot[k]||0)>=v))return {error:'Benötigt im Rucksack: '+P.costText(n.cost)};
-  w.work={node:n,elapsed:0,duration:n.work||nodeInfo[n.nodeType].time*(P.hasTech(progress,'salvage')?.65:1)};
+  w.work={node:n,elapsed:0,duration:(n.work||nodeInfo[n.nodeType].time*(P.hasTech(progress,'salvage')?.65:1))*(w.hard?1.35:1)};
   return {started:true}
  }
  function advance(w,p,loot,dt,guns){
@@ -91,16 +92,16 @@
    for(const [k,v] of Object.entries(n.cost||{}))loot[k]-=v;
    n.done=true;w.contract.index++;
    if(w.contract.index===w.contract.steps.length){
-    w.contract.done=true;for(const [k,v] of Object.entries(P.regions[w.region].reward))loot[k]=(loot[k]||0)+v;
+    w.contract.done=true;for(const [k,v] of Object.entries(P.regions[w.region].reward))loot[k]=(loot[k]||0)+(w.hard?.repeatContract?Math.max(1,Math.floor(v*.55)):v);
     return {message:'Auftrag abgeschlossen · Belohnung zum Bunker bringen',complete:true}
    }
    return {message:n.name+' erledigt · Nächster Standort markiert',complete:true}
   }
-  n.gathered=true;
+  n.gathered=true;if(w.hard)hardship().mark(w,n);
   if(n.nodeType==='ammo'){
-   let count=0;for(const g of Object.values(guns||{}))if(Number.isFinite(g.reserve)){g.reserve+=n.amount;count++}
+   let count=0;for(const g of Object.values(guns||{}))if(Number.isFinite(g.reserve)){const n0=g.reserve;g.reserve=w.hard?Math.min(hardship().reserveCap(g),g.reserve+n.amount):g.reserve+n.amount;if(g.reserve>n0)count++}
    if(!count){loot.parts=(loot.parts||0)+1;return {message:'Energievorrat zerlegt · +1 Bauteil',complete:true}}
-   return {message:'+'+n.amount+' Reservemunition pro Spezialwaffe',complete:true}
+   return {message:'+'+n.amount+' Reservemunition je Waffe (bis Kapazitätsgrenze)',complete:true}
   }
   loot[n.nodeType]=(loot[n.nodeType]||0)+n.amount;
   return {message:'+'+n.amount+' '+P.names[n.nodeType],complete:true}

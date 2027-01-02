@@ -1,4 +1,4 @@
-# BUNKER ZERO · 010 · Expeditionen & Forschung
+# BUNKER ZERO · 012 · Überlebenskampf
 
 [Im Browser spielen](https://jonv577577-alt.github.io/bunker-zero/) · [Qualitätsstand](QUALITAET.md)
 
@@ -8,10 +8,31 @@ BUNKER ZERO ist ein isometrisches Solo-Survivalspiel. Die eigene JavaScript-Engi
 
 1. Mit **Spielen** starten. Der goldene Pfeil markiert das Missionsziel. Links laufen, rechts **Feuer** halten oder zum Zielen ziehen. Ein Magazin enthält zwölf Schuss. Antippen der Munitionsanzeige lädt frühzeitig nach.
 2. In der Nähe einer Kiste oder eines roten Rucksacks auf **Öffnen** oder **Durchsuchen** tippen. Beide Optionen übernehmen alle Vorräte. Das Extra lässt sich nutzen oder für zusätzliches Metall zerlegen. Ausrüstung und Zellen gelten für die aktuelle Expedition.
-3. Eine Energiezelle aus einem Rucksack zum Funkmast bringen. Aktivieren und den türkisen Kreis acht Sekunden halten. Beim Verlassen pausiert die Verbindung. Zwei Wellen und zwei rot markierte Impulse abwehren. Ein Impuls trifft nach 1,25 Sekunden für bis zu 26 LP. Rechtzeitig ausweichen.
+3. Eine Energiezelle aus einem Rucksack zum Funkmast bringen. Aktivieren und den türkisen Kreis 12–16 Sekunden halten. Beim Verlassen pausiert die Verbindung. Zwei bis drei Wellen und drei rot markierte Impulse abwehren. Ein Impuls trifft nach 1,05 Sekunden für 34–40 LP. Rechtzeitig ausweichen.
 4. Die legendäre Kiste öffnen. Dem türkisen Pfeil folgen und am Bunker **Sichern** drücken. Alternativ früher mit der Beute umkehren. Das Sichern heilt und erzeugt eine neue Expedition.
 
-Im Kernbereich jeder Region gibt es drei gewöhnliche, drei seltene und zwei epische Kisten. Die neunte, legendäre Kiste erscheint erst nach der Mission. Jede Kiste enthält Metall, Nahrung und ein Extra. Panzerplatten fangen 30 Schaden ab, Kernmunition verstärkt zwölf Schuss, ein Schnellverschluss beschleunigt 20 Schuss und ein Traumapack heilt bis zu 55 LP.
+Im Kernbereich jeder Region gibt es ursprünglich drei gewöhnliche, drei seltene und zwei epische Kisten. Bereits geborgene Kisten können vorübergehend leer sein. Die legendäre Kiste erscheint erst nach der Mission. Jede Kiste enthält Metall, Nahrung und ein Extra. Panzerplatten fangen 20 Schaden ab, Kernmunition verstärkt sechs Schuss, ein Schnellverschluss beschleunigt zehn Schuss und ein Traumapack heilt bis zu 35 LP.
+
+## Überlebenskampf (012)
+
+Die Schwierigkeit gilt standardmäßig für alle drei Regionen und steigt mit der Region. Bestehende Spielstände, freigeschaltete Technologien und Waffen bleiben erhalten.
+
+- Gegner reagieren auf Schussgeräusche, verfolgen die zuletzt wahrgenommene Position, bewegen sich um Hindernisse und verteilen sich. Läufer sind schnell und versuchen Flanken, Schützen halten Abstand und kündigen gezielte Angriffe an, Wächter tragen abbaubare Frontpanzerung. Während eines Angriffs oder von hinten lässt sich die Panzerung umgehen. Späte Regionen haben höhere Feindschäden und robustere Gegner.
+- In der sicheren Eingangszone ist Schießen gesperrt. Beim Schießen und Nachladen verlangsamt sich Bewegung; Dauerfeuer und Schießen in Bewegung vergrößern die Streuung. Präzise Einzelschüsse, Deckung, rechtzeitig ausweichen und Rückzug werden wichtig.
+- Alle Waffen haben endliche Munition. Die K-12 startet mit zwölf Schuss im Magazin plus 24 Reserve vor Forschungsboni. Spezialwaffen starten mit geringeren Reserven. Energievorräte können Reserve ergänzen, höchstens bis zur Kapazitätsgrenze. Im Arsenal kannst du für drei Metall und ein Bauteil Reserve für **diese Expedition** herstellen.
+- Draußen kostet ein Verband drei Nahrung aus dem Rucksack und 1,65 Sekunden Stillhalten, damit er 25 LP (ab Stufe 4: 36) heilt. Bewegung, Schießen oder Verlust von Gesundheit unterbrechen ihn ohne Verbrauch. Am Bunker bleiben die normalen Verbände verfügbar. Hunger steigt während aktiver Feldzeit; Rationen (Taste J) füllen 38 Sättigung auf. Sehr großer Hunger schwächt Ausdauer, bei vollständigem Hunger sinkt die Gesundheit langsam.
+- Gewöhnliche Kisten und Rucksäcke enthalten weniger Vorräte. Geborgene feste Kisten und Ressourcenstellen werden nach dem Sichern nicht sofort erneuert; abhängig von Entfernung und Beutestufe sind 95–270 Sekunden aktive Feldzeit nötig. Im Bunker warten oder die App neu starten hilft nicht. Nach Tod geht die laufende, ungesicherte Bergung verloren. Wiederholung bereits gesicherter Regions- und Funkaufträge zahlt weniger.
+- Forschung und Waffenherstellung kosten deutlich mehr Material, beispielsweise Bergung 8 Metall statt 4; der Bruchhammer 17 Metall und 5 Bauteile nach erfülltem Bauplan. Bunkerausbau kostet 5, 12, 20, 32, 46 und 65 Metall.
+- Der alte Spielstand wird mit einem optionalen Zusatz `hardship` (gesicherte Feldzeit, erschöpfte Fundorte, Funkaufträge und Todeszählung) ergänzt. Keine Echtzeitsimulation bei geschlossenem Spiel.
+
+## Lebendige Welt (011)
+
+- Ein 24-Stunden-Spieltag dauert vier Minuten aktiver Zeit an der Oberfläche. Tageslicht, Abend und Nacht verändern Sicht und Feinderkennung. Nebel reduziert den Aufklärungsradius der Karte; Sturm erhöht den Ausdauerverbrauch und verändert Bild und Umgebungston. Bunkerräume und Pausen halten die Oberflächenzeit an; gesicherte Zeit wird gespeichert.
+- In jeder Region leben zwei neutrale Fraktionen mit je einem Händler und einem patrouillierenden Späher: **Nordwacht** und **Freie Händler**. Die Lager sind auf der Karte markiert. Späher laufen eigene Routen und weichen nahen Feinden aus. Gegner in den Erweiterungsgebieten patrouillieren ebenfalls in der Nähe des Spielers.
+- Händler tauschen ausschließlich Rohstoffe aus dem Rucksack. Jeder Handel ist pro Expedition begrenzt. Ruf steigt erst nach Sicherung im Bunker. Ab Ruf 3 werden Angebote günstiger bzw. ergiebiger, ab Ruf 6 gibt es Spezialwaren und eine exklusive Partnerschaft. Nordwacht gibt +15 Startschutz, Freie Händler +15 kg Traglast. Die gewählte Partnerschaft ist beim Sichern dauerhaft bis zur nächsten bewusst gesicherten Wahl.
+- Etwa 25 Sekunden nach Expeditionsbeginn erscheint ein zeitlich begrenztes Funksignal. Versorgungskapseln, Relaisreparaturen und gestrandete Kuriere haben unterschiedliche Entscheidungen, Anforderungen und Belohnungen. Markiere es über **Karte > Funksignal verfolgen**, nähere dich und interagiere. Das Signal verfällt nach 120 Sekunden aktiver Zeit. Nach Abschluss oder Ablauf entsteht mit Abstand ein neues Ereignis. Ausbeute und Ruf zählen erst nach Rückkehr.
+- Ausbaustände, Rohstoffe und alte Spielstände bleiben kompatibel. Ein optionaler Zusatz `life` speichert Uhr, Ruf, Partnerschaft und Zähler abgeschlossener Ereignisse. Verfallene Ereignisse und ungesicherte Handelsware sind nicht dauerhaft.
+- Kein Multiplayer und keine vollwertige Fraktionskriegs-Simulation: die beiden Fraktionen sind neutrale NPC-Händlergruppen.
 
 ## Forschung, Arsenal und Expeditionen (010)
 
@@ -25,7 +46,7 @@ Am Bunker **Forschung** öffnen. Zwölf Technologien bilden drei Zweige: Bergung
 
 Die gesamte Fläche der drei separaten Karten ist etwa 15,6-mal so groß wie die bisherige 136 × 136-m-Karte. Es gibt keine nahtlose Verbindung zwischen Regionen: Reise beim Bunker über Forschung > Regionen. Erkunde mit der Karte, sammle Faserpflanzen, Bauteile und Daten durch kurzes Bergen im jeweiligen Aktionsradius. Die aufgedeckten Kartenzellen werden beim Sichern gespeichert. Aufgaben haben mehrere Stationen; im Aschewerk benötigst du Bauteile im Rucksack. Erst Rückkehr und Sicherung machen die Belohnungen dauerhaft. Bei Tod verlierst du nur die laufende Expedition. Rohstofflager und Arsenal bleiben erhalten.
 
-- K-12: Standardwaffe mit unbegrenzter Reserve.
+- K-12: Standardwaffe mit 24 Reserveschuss vor Forschungsbonus.
 - Bruchhammer: fünf streuende Projektile, Nahbereich.
 - Sturmkarabiner: schnelles Dauerfeuer, größeres Magazin.
 - Frostnadel: hohe Reichweite, hoher Einzelschaden.
@@ -45,7 +66,7 @@ Betritt am sicheren Eingang den Bunker (Taste G oder **Bunker betreten**). Die l
 
 ## Ausbau
 
-Jede Stufe bringt 10 zusätzliche maximale LP. Der Ausbau kostet die aktuelle Stufe mal fünf Metall aus dem Lager.
+Jede Stufe bringt 10 zusätzliche maximale LP. Der Ausbau kostet in Reihenfolge 5, 12, 20, 32, 46 und 65 Metall aus dem Lager.
 
 | Stufe | Nutzen |
 | --- | --- |
@@ -58,7 +79,7 @@ Jede Stufe bringt 10 zusätzliche maximale LP. Der Ausbau kostet die aktuelle St
 
 ## Bedienung und Speicher
 
-Mit WASD oder Pfeilen laufen, Leertaste zum automatischen Zielen und Schießen. F öffnet Funde oder aktiviert den Mast. R lädt nach, H heilt, E sichert und B baut aus. Esc pausiert. In 010 stehen zudem Sprint, Waffenwechsel, Forschung und Karte über die eingeblendeten Tasten zur Verfügung. Musik und Effekte lassen sich im Pausenmenü getrennt einstellen. Auf Mobilgeräten startet der Ton nach einer Interaktion.
+Mit WASD oder Pfeilen laufen, Leertaste zum automatischen Zielen und Schießen. F öffnet Funde oder aktiviert den Mast. R lädt nach, H heilt, J isst eine Ration, E sichert und B baut aus. Esc pausiert. In 010 stehen zudem Sprint, Waffenwechsel, Forschung und Karte über die eingeblendeten Tasten zur Verfügung. Musik und Effekte lassen sich im Pausenmenü getrennt einstellen. Auf Mobilgeräten startet der Ton nach einer Interaktion.
 
 Der Wechsel ins Startmenü hält die Expedition an. Beim Neuladen gehen ungesicherte Funde verloren. Lager, Stufe und abgeschlossene Expeditionen liegen lokal in bz.save und bz.backup im bisherigen Schema 1. Seit Version 009 speichert die Bunkeretagen, Räume, Bewohner, Moral und Aufträge als optionalen Zusatz shelter. Ein alter Spielstand bleibt ohne Migration der vorhandenen Werte nutzbar. Version 010 ergänzt optional progress für Forschung, Rohstoffe, Arsenal, Region, gesicherte Aufträge und Kartenerkundung. Neue Basisaktionen werden sofort gespeichert; der Rucksack weiterhin erst beim Sichern. Löschen der Browserdaten kann den Fortschritt entfernen. Kein Cloud-Speicher und kein Mehrspielerbetrieb.
 

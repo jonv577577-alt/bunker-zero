@@ -4,7 +4,7 @@ const Combat=(()=>{
  const profile=g=>Progress.weapons[g?.id]||Progress.weapons.pistol;
  const make=(id='pistol',bonus=false)=>{
   const w=Progress.weapons[id]||Progress.weapons.pistol;
-  return {id:Progress.weapons[id]?id:'pistol',bullets:[],impacts:[],ammo:w.mag,reserve:w.reserve===null?null:Math.floor(w.reserve*(bonus?1.5:1)),delay:0,reload:0,kick:0,hit:0,kill:0,threat:0,trail:0,aim:null}
+  return {id:Progress.weapons[id]?id:'pistol',bullets:[],impacts:[],ammo:w.mag,reserve:w.reserve===null?null:Math.floor(w.reserve*(bonus?1.5:1)),delay:0,reload:0,kick:0,hit:0,kill:0,threat:0,trail:0,aim:null,bloom:0,shots:0}
  };
  function aim(p,w,stick,g){
   const range=profile(g).range;
@@ -16,7 +16,7 @@ const Combat=(()=>{
   }
   let x=stick.x+2*stick.y,y=2*stick.y-stick.x,r=Math.hypot(x,y)||1;
   x/=r;y/=r;
-  let best=null,score=.98;
+  let best=null,score=w.hard?.991:.98;
   for(const e of w.enemies){
    const d=BZ.dist(p,e);
    if(e.hp<=0||d>range||d<.01)continue;
@@ -32,14 +32,18 @@ const Combat=(()=>{
   g.reload=w.reload;return true
  }
  function shoot(g,p,w,loot,stick){
-  if(g.reload>0||g.delay>0||!g.ammo)return null;
+  if(g.reload>0||g.delay>0||!g.ammo||w.hard&&BZ.atHome(p))return null;
   const a=aim(p,w,stick,g);
   if(!a)return null;
   const spec=profile(g);
   // Fictional arcade weapon profiles make range, cadence and ammo distinct.
-  g.delay=spec.delay*(loot.speed>0?.574:1);g.kick=1;g.ammo--;
+  g.delay=spec.delay*(loot.speed>0?.70:1);g.kick=1;g.ammo--;
+  const moving=Math.min(1,Math.hypot(p.vx||0,p.vy||0)/4),error=w.hard?(g.bloom||0)+moving*.10:0;
+  const drift=Math.sin((++g.shots)*2.399)*error;
+  if(w.hard){g.bloom=Math.min(.19,(g.bloom||0)+(g.id==='carbine'?.068:g.id==='pistol'?.043:g.id==='spread'?.035:.025));Hardship.noise(w,p,g.id==='spread'?10:g.id==='needle'?9:8)}
+
   for(let i=0;i<spec.pellets;i++){
-   const off=spec.pellets===1?0:(i/(spec.pellets-1)-.5)*(spec.spread||0)*2;
+   const off=drift+(spec.pellets===1?0:(i/(spec.pellets-1)-.5)*(spec.spread||0)*2);
    g.bullets.push({x:p.x,y:p.y,dx:a.x*Math.cos(off)-a.y*Math.sin(off),dy:a.x*Math.sin(off)+a.y*Math.cos(off),distance:0,power:spec.damage*(loot.ammo>0?2:1),range:spec.range,velocity:spec.velocity,pierce:spec.pierce||0,hit:[],color:spec.color})
   }
   loot.ammo=Math.max(0,loot.ammo-1);loot.speed=Math.max(0,loot.speed-1);
@@ -49,7 +53,7 @@ const Combat=(()=>{
  }
  function step(g,p,w,dt,sound){
   for(const k of ['delay','hit','kill','threat'])g[k]=Math.max(0,g[k]-dt);
-  g.kick*=Math.exp(-dt*23);
+  g.kick*=Math.exp(-dt*23);g.bloom=Math.max(0,(g.bloom||0)-dt*.22);
   if(g.reload>0){
    g.reload=Math.max(0,g.reload-dt);
    if(!g.reload){
@@ -66,12 +70,13 @@ const Combat=(()=>{
     const blocked=!BZ.free(b,w.walls,.015);
     const foe=!blocked&&w.enemies.find(e=>e.hp>0&&!(b.hit||[]).includes(e)&&BZ.dist(e,b)<.325&&BZ.clear(b,e,w.walls));
     if(!blocked&&!foe&&b.distance<(b.range||7.4))continue;
+    let damage=0;
     if(foe){
-     foe.hp=Math.max(0,foe.hp-b.power);foe.flash=.13;
+     damage=w.hard?Hardship.hitPower(foe,b):b.power;foe.hp=Math.max(0,foe.hp-damage);foe.flash=.13;
      g.hit=.157;
-     if(!foe.hp){Supply.drop(w,foe);g.kill=.25;sound('kill')}else sound('hit')
+     if(!foe.hp){Supply.drop(w,foe);g.kill=.25;sound('kill')}else sound(damage?'hit':'wall')
     }else if(blocked)sound('wall');
-    if(foe||blocked)g.impacts.push({x:b.x,y:b.y,age:0,damage:foe?b.power:0,kill:foe&&foe.hp===0});
+    if(foe||blocked)g.impacts.push({x:b.x,y:b.y,age:0,damage:foe?damage:0,kill:foe&&foe.hp===0});
     if(foe&&b.pierce>0&&b.distance<(b.range||7.4)){b.pierce--;b.hit.push(foe);continue}
     g.bullets.splice(i,1);break
    }
@@ -79,29 +84,29 @@ const Combat=(()=>{
  }
  function enemies(g,p,w,loot,dt,sound){
   let hurt=false;
-  const safe=BZ.atHome(p);
+  const safe=BZ.atHome(p),sight=typeof Living!=='undefined'?Living.conditions(w.life).enemySight:10;
   for(const e of w.enemies){
    if(e.hp<=0)continue;
    e.flash=Math.max(0,(e.flash||0)-dt);
-   if(safe){e.wind=0;e.aimAt=null;continue}
-   const d=BZ.dist(p,e),heavy=e.max>=5,ranged=e.variant==='shooter';
+   if(safe){e.wind=0;e.aimAt=null;if(w.hard&&e.tactics)Hardship.retreat(w,e,dt);continue}
+   const d=BZ.dist(p,e),hard=!!(w.hard&&e.tactics),heavy=e.variant==='guard'||!hard&&e.max>=5,ranged=e.variant==='shooter',runner=e.variant==='runner';
    if(d<5.25&&BZ.clear(e,p,w.walls))g.threat=Math.max(g.threat,2.6);
-   if(d>10&&!e.wind)continue;
+   if(d>(hard&&e.tactics.alert>0?15:sight)&&!e.wind)continue;
    e.cool=Math.max(0,(e.cool||0)-dt);
    if(e.wind>0){
     e.wind=Math.max(0,e.wind-dt);
     if(!e.wind){
-     e.cool=ranged?1.45:heavy?.79:.52;
-     const canHit=ranged?e.aimAt&&BZ.dist(p,e.aimAt)<.94&&BZ.clear(e,p,w.walls):d<1.12&&BZ.clear(p,e,w.walls);
+     e.cool=hard?(ranged?1.05:heavy?.75:runner?.40:.49):(ranged?1.45:heavy?.79:.52);
+     const canHit=ranged?e.aimAt&&BZ.dist(p,e.aimAt)<(hard?1.08:.94)&&BZ.clear(e,p,w.walls):d<(hard?1.30:1.12)&&BZ.clear(p,e,w.walls);
      e.aimAt=null;
      if(canHit){
-      const damage=ranged?17:e.variant==='runner'?10:heavy?25:14,absorb=Math.min(loot.shield,damage);
+      const damage=hard?(ranged?24:runner?17:heavy?33:20)+(w.hard.risk-1)*3:ranged?17:runner?10:heavy?25:14,absorb=Math.min(loot.shield,damage);
       loot.shield-=absorb;p.hp-=damage-absorb;hurt=true;sound('hurt')
      }
     }
-   }else if(!e.cool&&(ranged?d<5.1:d<.99)&&BZ.clear(p,e,w.walls)){
-    e.wind=ranged?.85:heavy?.55:.34;if(ranged)e.aimAt={x:p.x,y:p.y};sound('warn')
-   }else if(!ranged||d>4.1)BZ.pursue(e,p,w.walls,dt*(e.variant==='runner'?2.15:heavy?1.06:1.57))
+   }else if(!e.cool&&(ranged?d<(hard?6:5.1):d<(hard?1.12:.99))&&BZ.clear(p,e,w.walls)){
+    e.wind=hard?(ranged?.72:heavy?.50:runner?.27:.32):(ranged?.85:heavy?.55:.34);if(ranged)e.aimAt={x:p.x,y:p.y};sound('warn')
+   }else if(hard){Hardship.chase(w,e,p,dt,sight)}else if(!ranged||d>4.1)BZ.pursue(e,p,w.walls,dt*(e.variant==='runner'?2.15:heavy?1.06:1.57))
   }
   return hurt
  }

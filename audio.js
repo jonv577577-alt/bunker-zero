@@ -1,6 +1,6 @@
 'use strict';
 const Score=(()=>{
- let ctx,bus,noise,vent,mode='menu',music=.55,fx=.72;
+ let ctx,bus,noise,vent,wind,weatherState='clear',mode='menu',music=.55,fx=.72;
  const layers={};
  function sync(){
   if(!ctx)return;
@@ -10,9 +10,11 @@ const Score=(()=>{
    layers[name].gain.setTargetAtTime(music*value,now,mode==='danger'?.19:.37)
   }
   bus.gain.setTargetAtTime(fx,now,.025);
-  if(vent)vent.gain.setTargetAtTime(mode==='bunker'?.095:0,now,.24)
+  if(vent)vent.gain.setTargetAtTime(mode==='bunker'?.095:0,now,.24);
+  if(wind)wind.gain.setTargetAtTime((mode==='field'||mode==='danger')?(weatherState==='storm'?.20:weatherState==='fog'?.035:.014):0,now,.45)
  }
  function change(next){if(mode!==next){mode=next;sync()}}
+ function weather(next){if(weatherState!==next){weatherState=next;sync()}}
  function unlock(){
   try{
    if(ctx){if(ctx.state!=='running')ctx.resume().catch(()=>{});return}
@@ -33,6 +35,7 @@ const Score=(()=>{
      const src=ctx.createBufferSource();src.buffer=buffer;src.loop=true;src.connect(g);src.start();sync()
     }).catch(()=>console.warn('Tonspur fehlt',name))
    }
+   if(typeof ctx.createBiquadFilter==='function'){const gust=ctx.createBufferSource(),filter=ctx.createBiquadFilter();wind=ctx.createGain();gust.buffer=noise;gust.loop=true;filter.type='lowpass';filter.frequency.value=480;filter.Q.value=.4;wind.gain.value=0;gust.connect(filter);filter.connect(wind);wind.connect(bus);gust.start()}
    sync()
   }catch{ctx=null}
  }
@@ -51,6 +54,7 @@ const Score=(()=>{
  function cue(k){
   if(!ctx||!fx||ctx.state!=='running')return;
   switch(k){
+   case 'radio':tone(1050,900,.095,.10,0,'triangle');tone(750,990,.12,.08,.14,'triangle');break;
    case 'scatter':tone(6800,250,.25,.68,0,'noise');tone(134,35,.30,.55);break;
    case 'precision':tone(6200,1490,.13,.43,0,'noise');tone(360,74,.24,.31,0,'triangle');break;
    case 'ionfire':tone(580,1900,.14,.26,0,'triangle');tone(1900,280,.26,.23,.055,'triangle');tone(4800,880,.19,.24,.02,'noise');break;
@@ -78,5 +82,5 @@ const Score=(()=>{
   for(const name of ['pointerdown','keydown','click'])window.addEventListener(name,unlock);
   document.addEventListener('visibilitychange',()=>{if(!ctx)return;if(document.hidden)ctx.suspend().catch(()=>{});else ctx.resume().catch(()=>{})})
  }
- return {change,cue,setup,unlock}
+ return {change,weather,cue,setup,unlock}
 })();

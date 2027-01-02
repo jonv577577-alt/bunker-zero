@@ -1,13 +1,14 @@
 'use strict';
 (function(root){
 const BZ=root.BZ||require('./core');
+const hardship=()=>root.Hardship||(typeof require==='function'?require('./hardship'):null);
 const ranks=['Gewöhnlich','Selten','Episch','Legendär'];
 const colors=['#e2eff8','#55c7ff','#dd89ff','#ffbf47'];
 const gear={
- shield:['Panzerplatte','30 Schaden abfangen'],
- speed:['Schnellverschluss','20 Schüsse mit höherer Feuerrate'],
- ammo:['Kernmunition','12 Schüsse mit doppeltem Schaden'],
- kit:['Traumapack','Sofort bis zu 55 LP heilen']
+ shield:['Panzerplatte','20 Schaden abfangen'],
+ speed:['Schnellverschluss','10 Schüsse mit höherer Feuerrate'],
+ ammo:['Kernmunition','6 Schüsse mit doppeltem Schaden'],
+ kit:['Traumapack','Sofort bis zu 35 LP heilen']
 };
 function fill(q,random){
  const i=q.tier,bag=q.type==='pack',roll=n=>Math.floor(random()*n);
@@ -26,7 +27,9 @@ function drop(w,e){
  if(e.dropped||e.hp>0)return;
  e.dropped=true;
  const tier=e.max>=5?2:w.random()<.35?1:0;
- w.items.push(fill({type:'pack',x:e.x,y:e.y,tier},w.random))
+ const q=fill({type:'pack',x:e.x,y:e.y,tier},w.random);
+ if(w.hard){q.metal=Math.max(1,Math.floor(q.metal*.66));q.food=Math.max(0,Math.floor(q.food*.5));q.scrap=1;q.cell=(!w.hard.cellDrops||w.random()<.26)?1:0;w.hard.cellDrops=(w.hard.cellDrops||0)+q.cell;}
+ w.items.push(q)
 }
 function nearest(w,p,level){
  let q=null,d=Infinity;
@@ -45,7 +48,7 @@ function activate(w,p,loot){
  // Place both guards on the cleared approach to the relay.
  for(const x of [9.45,16.19]){
   const guard={x,y:7.71,hp:4,max:4};
-  if(BZ.free(guard,w.walls))w.enemies.push(guard)
+  if(BZ.free(guard,w.walls)){if(w.hard)hardship().decorate(w,guard,w.enemies.length);w.enemies.push(guard)}
  }
  return true
 }
@@ -53,16 +56,24 @@ function charge(w,p,dt){
  const q=w.relay;
  if(q.phase!=='charging')return;
  if(BZ.dist(q,p)<=2.6)q.time+=dt;
- if(q.time>=4&&!q.reinforced){
+ if(q.time>=(q.required||8)/2&&!q.reinforced){
   q.reinforced=true;
   for(const [x,y] of [[11,5.32],[16.41,8.12]]){
    const e={x,y,hp:5,max:5};
-   if(BZ.free(e,w.walls)&&BZ.dist(p,e)>1.2)w.enemies.push(e)
+   if(BZ.free(e,w.walls)&&BZ.dist(p,e)>1.2){if(w.hard)hardship().decorate(w,e,w.enemies.length);w.enemies.push(e)}
   }
  }
- if(q.time+1e-8<8)return;
+ if(w.hard&&q.time>=(q.required||8)*.75&&!q.third&&w.hard.risk>=2){
+  q.third=true;
+  for(const [x,y] of [[12.6,7.85],[17.1,5.2]]){
+   const e={x,y,variant:'runner',hp:4,max:4};
+   if(BZ.free(e,w.walls)&&BZ.dist(p,e)>1.45){hardship().decorate(w,e,w.enemies.length);w.enemies.push(e)}
+  }
+ }
+ if(q.time+1e-8<(q.required||8))return;
  q.phase='done';
  const chest=fill({type:'chest',tier:3,x:q.x,y:q.y},w.random);
+ if(w.hard){chest.metal=Math.floor(chest.metal*(w.hard.repeatRelay?.55:.76));chest.food=Math.max(2,Math.floor(chest.food*(w.hard.repeatRelay?.5:.69)));chest.scrap=3;}
  w.items.splice(w.items.indexOf(q),1,chest);
  w.gold=chest;
  return true
@@ -73,8 +84,9 @@ function pulse(w,p,loot,dt){
  if(r.phase!=='charging'){r.hazard=null;return}
  if(!r.hazard){
   const n=r.count||0;
-  if(n<2&&r.time>=[1.5,5.3][n]&&BZ.dist(r,p)<=2.6){
-   r.count=n+1;r.hazard={x:p.x,y:p.y,left:1.25};return 'warn'
+  const times=w.hard?[1.5,(r.required||12)*.44,(r.required||12)*.76]:[1.5,5.3];
+  if(n<times.length&&r.time>=times[n]&&BZ.dist(r,p)<=2.6){
+   r.count=n+1;r.hazard={x:p.x,y:p.y,left:w.hard?1.05:1.25,duration:w.hard?1.05:1.25};return 'warn'
   }
   return
  }
@@ -83,8 +95,8 @@ function pulse(w,p,loot,dt){
  if(h.left>0)return;
  r.hazard=null;r.blast={x:h.x,y:h.y,left:.32};
  if(BZ.dist(p,h)>1.23)return 'evade';
- const absorb=Math.min(loot.shield,26);
- loot.shield-=absorb;p.hp-=26-absorb;return 'hurt'
+ const damage=w.hard?31+3*w.hard.risk:26,absorb=Math.min(loot.shield,damage);
+ loot.shield-=absorb;p.hp-=damage-absorb;return 'hurt'
 }
 function take(w,p,loot,level,q,choice){
  if(!q||!w.items.includes(q)||q.type==='relay'||nearest(w,p,level)!==q)return false;
@@ -92,13 +104,14 @@ function take(w,p,loot,level,q,choice){
  const m=q.metal+(choice==='scrap'?q.scrap:0);
  loot.metal+=m;loot.food+=q.food;loot.cell+=q.cell;
  if(choice==='use'){
-  if(q.mod==='shield')loot.shield+=30;
-  if(q.mod==='ammo')loot.ammo+=12;
-  if(q.mod==='speed')loot.speed+=20;
-  if(q.mod==='kit')p.hp=Math.min(100+BZ.armor(level),p.hp+55)
+  if(q.mod==='shield')loot.shield+=20;
+  if(q.mod==='ammo')loot.ammo+=6;
+  if(q.mod==='speed')loot.speed+=10;
+  if(q.mod==='kit')p.hp=Math.min(100+BZ.armor(level),p.hp+35)
  }
+ if(w.hard)hardship().mark(w,q);
  w.items.splice(w.items.indexOf(q),1);
- if(w.gold===q){w.gold=null;w.relay.phase='claimed'}
+ if(w.gold===q){w.gold=null;w.relay.phase='claimed';if(w.hard)w.hard.relayClaim=true}
  return m
 }
 function marker(w,p,loot){

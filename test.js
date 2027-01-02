@@ -71,7 +71,7 @@ test('upgrade, heal, death and reload',()=>{
  run('loot.metal=4;p.hp=0;tick(.01)');a.equal(run('loot.metal'),0);a.equal(b.load(db).metal,1);a.equal(b.load(db).level,2)
 });
 test('shot cooldown, bullet flight, kill and one pack',()=>{
- let {run}=game();run('world.enemies=[{x:9,y:8,hp:2}];fire();fire()');a.equal(run('gun.ammo'),11);a.equal(run('world.enemies[0].hp'),2);
+ let {run}=game();run('p.x=12;world.walls=[];world.enemies=[{x:13,y:8,hp:2}];fire();fire()');a.equal(run('gun.ammo'),11);a.equal(run('world.enemies[0].hp'),2);
  run('for(let i=0;i<13;i++)simulate(1/60)');a.equal(run('world.enemies[0].hp'),1);
  run('fire();simulate(.05)');a.equal(run("world.items.filter(i=>i.type==='pack').length"),1)
 });
@@ -81,13 +81,13 @@ test('PWA cache under a project subdirectory and simulated network loss',async()
  const cache={async addAll(files){for(let f of files)cached.set(key(f),read(key(f).slice(base.length)||'index.html'))},async match(r){return cached.get(key(r))}};
  vm.runInNewContext(read('sw.js'),{URL,Request,Promise,self:{location:new URL(base),addEventListener(k,f){events[k]=f}},caches:{open:async()=>cache},fetch(){throw Error('offline')}});
  events.install({waitUntil:p=>resp=p});await resp;
- for(let path of ['','index.html','game.js','render.js','core.js','manifest.webmanifest','icon-192.png','icon-512.png','scout.webp','raider.webp','station.webp','field.webp','drone.webp','modules.webp','supply.webp','cover.webp','wing.js','combat.js','title.js','engine.js','audio.js','supply.js','nord.mp3','raid.mp3','shelter.js','shelter-render.js','interior.webp','residents.webp','progression.js','regions.js','atlas.js','expedition.webp','weapons.webp','spread.webp','carbine.webp','needle.webp','ion.webp','?home']){
+ for(let path of ['','index.html','game.js','render.js','core.js','manifest.webmanifest','icon-192.png','icon-512.png','scout.webp','raider.webp','station.webp','field.webp','drone.webp','modules.webp','supply.webp','cover.webp','wing.js','combat.js','title.js','engine.js','audio.js','supply.js','nord.mp3','raid.mp3','shelter.js','shelter-render.js','interior.webp','residents.webp','progression.js','regions.js','atlas.js','expedition.webp','weapons.webp','spread.webp','carbine.webp','needle.webp','ion.webp','living.js','living.webp','travelers.webp','hardship.js','?home']){
   events.fetch({request:{method:'GET',url:base+path,mode:path==='?home'?'navigate':'same-origin'},respondWith:p=>resp=p});
   a.equal(await resp,read(!path||path==='?home'?'index.html':path))
  }
 });
 test('Blender atlases have the required cell counts and pixel sizes',()=>{
- for(const [file,w,h] of [['scout',1600,1280],['raider',1600,1280],['station',544,544],['field',768,512],['modules',1344,896],['supply',768,512],['drone',768,384],['cover',1920,1080],['interior',768,512],['residents',480,320],['expedition',768,768],['weapons',1280,160],['spread',1600,1280],['carbine',1600,1280],['needle',1600,1280],['ion',1600,1280]]){
+ for(const [file,w,h] of [['scout',1600,1280],['raider',1600,1280],['station',544,544],['field',768,512],['modules',1344,896],['supply',768,512],['drone',768,384],['cover',1920,1080],['interior',768,512],['residents',480,320],['expedition',768,768],['weapons',1280,160],['spread',1600,1280],['carbine',1600,1280],['needle',1600,1280],['ion',1600,1280],['living',512,512],['travelers',480,320]]){
   const buf=fs.readFileSync(__dirname+'/'+file+'.webp');
   a.equal(buf.toString('ascii',8,16),'WEBPVP8X');
   a.equal(buf.readUIntLE(24,3)+1,w);a.equal(buf.readUIntLE(27,3)+1,h);
@@ -118,12 +118,12 @@ test('60 Hz simulation runs equally at 30, 60 and 120 Hz presentation',()=>{
 });
 test('manual drag rotates aim in screen space and cover stops bullets',()=>{
  const {run}=game();
- run('world.enemies=[{x:10,y:6,hp:2}];world.walls=[{x:9,y:7,r:.4}];aimStick={x:1,y:0};fire()');
+ run('p.x=12;world.enemies=[{x:14,y:6,hp:2}];world.walls=[{x:13,y:7,r:.4}];aimStick={x:1,y:0};fire()');
  a.ok(run('gun.bullets[0].dx>.7&&gun.bullets[0].dy<-.7'));
  run('Combat.step(gun,p,world,.2,Score.cue)');a.equal(run('world.enemies[0].hp'),2);a.equal(run('gun.bullets.length'),0)
 });
 test('empty magazine starts automatic reload and blocks fire',()=>{
- const {run}=game();run('gun.ammo=1;aimStick={x:1,y:0};fire();simulate(.05);fire()');
+ const {run}=game();run('p.x=12;world.walls=[];world.enemies=[];gun.ammo=1;aimStick={x:1,y:0};fire();simulate(.05);fire()');
  a.equal(run('gun.ammo'),0);a.ok(run('gun.reload>0'));
  run('for(let i=0;i<73;i++)simulate(1/60)');a.equal(run('gun.ammo'),12)
 });
@@ -135,7 +135,7 @@ test('dodge telegraphed attack and shield absorbs the next attack',()=>{
 test('no automatic pickup, closing loot retains contents, use cannot duplicate',()=>{
  const {run,el}=game();run('p.x=10.7;p.y=7.1;tick(.01);world.items[0].mod="ammo"');a.equal(run('loot.metal'),0);
  el.interact.onclick();a.equal(run('engine.id'),'loot');el.dismiss.onclick();a.equal(run('world.items.length'),9);
- el.interact.onclick();el.equip.onclick();el.equip.onclick();a.equal(run('loot.ammo'),12);a.equal(run('world.items.length'),8)
+ el.interact.onclick();el.equip.onclick();el.equip.onclick();a.equal(run('loot.ammo'),6);a.equal(run('world.items.length'),8)
 });
 test('rarity distribution, seeded loot variety, clear relay on 50 maps',()=>{
  const supply=require('./supply'),rolls=new Set();
@@ -150,8 +150,8 @@ test('enemy pack to relay to legendary chest with no double redemption',()=>{
  run('world.enemies[0].hp=0;world.enemies[0].x=13;Supply.drop(world,world.enemies[0]);p.x=13;p.y=7;interact();finish("use")');
  a.equal(run('loot.cell'),1);
  run('p.x=15.35;p.y=6.14;interact();p.x=11;Supply.charge(world,p,9)');a.equal(run('world.relay.time'),0);
- run('p.x=15.35;for(let i=0;i<480;i++)Supply.charge(world,p,1/60)');
- a.equal(run('world.gold.tier'),3);run('interact();finish("scrap");finish("scrap")');a.equal(run('world.relay.phase'),'claimed');a.ok(run('loot.metal')>=22)
+ run('p.x=15.35;for(let i=0;i<Math.round(world.relay.required*60);i++)Supply.charge(world,p,1/60)');
+ a.equal(run('world.gold.tier'),3);const reward=run('world.gold.metal+world.gold.scrap+loot.metal');run('interact();finish("scrap");finish("scrap")');a.equal(run('world.relay.phase'),'claimed');a.equal(run('loot.metal'),reward)
 });
 test('drone assists without taking away the choice or hiding the base',()=>{
  const {run}=game();run('s.level=5;reset();tick(.02)');a.ok(run('$("interact").hidden&&!$("base").hidden'));
@@ -164,7 +164,7 @@ test('full upgrade rescues once, then death wipes the backpack only',()=>{
 test('second wave is triggered once by active defense time',()=>{
  const {run}=game();run('Object.assign(p,{x:15.3,y:6.1});loot.cell=1;interact()');
  const first=run('world.enemies.length');
- run('Supply.charge(world,p,4.2);Supply.charge(world,p,1)');a.equal(run('world.enemies.length'),first+2)
+ run('Supply.charge(world,p,6.2);Supply.charge(world,p,1)');a.equal(run('world.enemies.length'),first+2)
 });
 test('audio crossfade directions and music/effects sliders independent',async()=>{
  const values=[],sliders={music:{value:55},fx:{value:72}};
@@ -199,9 +199,9 @@ test('title fits landscape and portrait with large touch targets',()=>{
 test('relay pulses hit the marked position but can be dodged',()=>{
  const {run}=game();run('p.x=15;p.y=6;loot.cell=1;interact();world.relay.time=1.51');
  a.equal(run('Supply.pulse(world,p,loot,0)'),'warn');
- a.equal(run('Supply.pulse(world,p,loot,1.3)'),'hurt');a.equal(run('p.hp'),74);
+ a.equal(run('Supply.pulse(world,p,loot,1.3)'),'hurt');a.equal(run('p.hp'),66);
  run('world.relay.time=5.31;Supply.pulse(world,p,loot,0);p.x=13.65');
- a.equal(run('Supply.pulse(world,p,loot,1.3)'),'evade');a.equal(run('p.hp'),74)
+ a.equal(run('Supply.pulse(world,p,loot,1.3)'),'evade');a.equal(run('p.hp'),66)
 });
 
 const shelter=require('./shelter');
@@ -357,15 +357,15 @@ const change=(s,action,id)=>{const r=prog.change(s,action,id);a.ok(r.next,r.erro
 test('010 legacy save unchanged, optional progression valid and persisted',()=>{
  const db=storage();b.save(db,zero);a.deepEqual(b.load(db),zero);
  let s=change(rich(),'research','salvage');b.save(db,s);
- a.ok(prog.valid(b.load(db).progress));a.equal(b.load(db).metal,296);a.equal(prog.get(zero).equip,'pistol');
+ a.ok(prog.valid(b.load(db).progress));a.equal(b.load(db).metal,292);a.equal(prog.get(zero).equip,'pistol');
  a.deepEqual(prog.get({...s,progress:{...s.progress,stock:{fiber:-1,parts:2,data:0}}}),prog.fresh());
 });
 test('010 prerequisites and costs, craft then equip, no duplicate spending',()=>{
  let s=rich();a.ok(prog.change(s,'research','scatter').error);a.ok(prog.change(s,'craft','spread').error);
- s=change(s,'research','ballistics');s=change(s,'research','scatter');a.equal(s.metal,289);a.equal(s.progress.stock.parts,47);
- s=change(s,'craft','spread');a.equal(s.metal,281);a.equal(s.progress.stock.parts,45);
+ s=change(s,'research','ballistics');s=change(s,'research','scatter');a.equal(s.metal,277);a.equal(s.progress.stock.parts,44);
+ s=change(s,'craft','spread');a.equal(s.metal,260);a.equal(s.progress.stock.parts,39);
  a.ok(prog.change(s,'craft','spread').error);a.ok(prog.change(s,'research','scatter').error);
- s=change(s,'equip','spread');a.equal(s.progress.equip,'spread');a.equal(s.metal,281);
+ s=change(s,'equip','spread');a.equal(s.progress.equip,'spread');a.equal(s.metal,260);
 });
 test('010 workshop must actually have power to unlock advanced weapons',()=>{
  let s=change(rich(),'research','ballistics');
@@ -381,7 +381,7 @@ test('010 regions gated by research and successfully secured contract',()=>{
  s=change(s,'research','scout');s=change(s,'travel','ash');s=change(s,'research','optics');
  a.ok(prog.change(s,'research','signal').error);
  s=prog.secure(s,{metal:12,parts:5,data:4},{region:'ash',contract:{done:true},visited:new Set(['2,3'])});
- a.equal(s.progress.contracts.ash,1);a.equal(s.progress.stock.data,51);
+ a.equal(s.progress.contracts.ash,1);a.equal(s.progress.stock.data,48);
  s=change(s,'research','signal');s=change(s,'travel','rift');a.equal(s.progress.region,'rift');a.ok(prog.valid(s.progress));
 });
 test('010 stable extended geography, distinct biomes and clear resource and mission sites',()=>{
@@ -421,13 +421,13 @@ test('010 persisted map discovery, overflow rejected, carry upgrade',()=>{
 });
 test('010 weapon shot fan, reserve, long range and piercing',()=>{
  const {run}=game();
- run('world.walls=[];world.enemies=[];gun=Combat.make("spread");Combat.shoot(gun,p,world,loot,{x:1,y:0})');
+ run('p.x=12;world.walls=[];world.enemies=[];gun=Combat.make("spread");Combat.shoot(gun,p,world,loot,{x:1,y:0})');
  a.equal(run('gun.bullets.length'),5);a.equal(run('gun.ammo'),4);a.ok(run('gun.bullets[0].dy!==gun.bullets[4].dy'));
  run('gun.ammo=1;gun.reserve=2;Combat.reload(gun);Combat.step(gun,p,world,2,()=>{})');
  a.equal(run('gun.ammo'),3);a.equal(run('gun.reserve'),0);a.equal(run('Combat.reload(gun)'),false);
- run('world.enemies=[{x:18,y:8,hp:8,max:8}];gun=Combat.make("needle");Combat.shoot(gun,p,world,loot,null);Combat.step(gun,p,world,.3,()=>{})');
+ run('world.enemies=[{x:22,y:8,hp:8,max:8}];gun=Combat.make("needle");Combat.shoot(gun,p,world,loot,null);Combat.step(gun,p,world,.3,()=>{})');
  a.equal(run('world.enemies[0].hp'),4);
- run('world.enemies=[{x:10,y:8,hp:8,max:8},{x:13,y:8,hp:8,max:8}];gun=Combat.make("ion");Combat.shoot(gun,p,world,loot,null);Combat.step(gun,p,world,.2,()=>{})');
+ run('world.enemies=[{x:14,y:8,hp:8,max:8},{x:17,y:8,hp:8,max:8}];gun=Combat.make("ion");Combat.shoot(gun,p,world,loot,null);Combat.step(gun,p,world,.2,()=>{})');
  a.equal(run('world.enemies[0].hp'),5);a.equal(run('world.enemies[1].hp'),5);
 });
 test('010 ranged opponent locks position, dodge and hit',()=>{
@@ -466,4 +466,203 @@ test('010 all resource sites and mission stages reachable over half-cell navigat
   const reachable=q=>{for(let x=Math.floor(q.x*2)-2;x<=Math.ceil(q.x*2)+2;x++)for(let y=Math.floor(q.y*2)-2;y<=Math.ceil(q.y*2)+2;y++)if(seen[idx(x,y)]&&b.dist({x:x/2,y:y/2},q)<1.55&&b.clear({x:x/2,y:y/2},q,w.walls))return true;return false};
   a.ok([...w.nodes,...w.contract.steps].every(reachable),id);
  }
+});
+const living=require('./living');
+function livingWorld(seed=47,region='north',s=zero){const w=regions.create(seed,region);living.create(w,seed,s);return w}
+test('011 save extension preserves old progression and validates world state',()=>{
+ const w=livingWorld(),old=change(rich(),'research','salvage'),db=storage();
+ a.deepEqual(living.get(old),living.fresh());w.life.clock=106.5;w.life.rep.wardens=2;w.life.events=1;
+ const next=living.secure(old,w);b.save(db,next);a.equal(b.load(db).life.rep.wardens,2);a.equal(b.load(db).life.clock,106.5);
+ a.deepEqual(b.load(db).progress,old.progress);a.equal(b.load(db).metal,old.metal);
+ a.deepEqual(living.get({...next,life:{...next.life,rep:{wardens:-1,nomads:0}}}),living.fresh())
+});
+test('011 two faction camps and four mobile neutral actors across all regions',()=>{
+ for(const id of prog.rids){
+  const w=livingWorld(47,id);a.equal(w.life.camps.length,2);a.equal(w.life.npcs.length,4);
+  const old=w.life.npcs.map(n=>({...n}));
+  for(let i=0;i<600;i++){
+   living.step(w,b.home,1/60);
+   for(const n of w.life.npcs)a.ok(b.free(n,w.walls,.23))
+  }
+  a.ok(w.life.npcs.every((n,i)=>b.dist(n,old[i])>.1));
+ }
+});
+test('011 time, weather and effects deterministic; night and fog are distinguishable',()=>{
+ const w=livingWorld();a.equal(living.conditions(w.life).time,'08:00');
+ for(let i=0;i<600;i++)living.step(w,b.home,1/60);
+ a.equal(living.conditions(w.life).phase,'Tag');a.ok(w.life.clock>89.9);
+ for(const clock of [0,20,225,230]){w.life.clock=clock;a.ok(living.conditions(w.life).night>.5)}
+ w.life.clock=120;w.life.weather='fog';a.equal(living.conditions(w.life).reveal,.64);a.equal(living.conditions(w.life).enemySight,7);
+ w.life.weather='storm';a.ok(living.conditions(w.life).sprint>1);
+ const choices=new Set();for(let i=0;i<25;i++)choices.add(living.weatherAt(51,i,'north'));
+ a.equal(choices.size,3)
+});
+test('011 offers cost carried goods once, reputation only persists on extraction',()=>{
+ const w=livingWorld(),npc=w.life.npcs[0],bag={metal:0,food:4,fiber:0,parts:0,data:0};
+ const offer=living.offers(w,zero,npc)[0];
+ a.equal(living.act(w,b.home,zero,bag,npc,offer.key).error,'Zu weit entfernt');
+ a.ok(living.act(w,npc,zero,bag,npc,offer.key).notice);
+ a.equal(bag.food,1);a.equal(bag.parts,2);a.equal(bag.data,1);a.equal(living.get(zero).rep.wardens,0);
+ a.ok(living.act(w,npc,zero,bag,npc,offer.key).error);a.equal(bag.parts,2);
+ const s=living.secure(zero,w);a.equal(s.life.rep.wardens,1);a.equal(s.life.trades,1);a.ok(living.pending(w))
+});
+test('011 faction reputation gates specialist goods and exclusive partnership',()=>{
+ let s={...zero,life:{...living.fresh(),rep:{wardens:6,nomads:6}}},w=livingWorld(47,'north',s);
+ const npc=w.life.npcs[0],bag={metal:10,food:5,fiber:5,parts:5,data:0},o=living.offers(w,s,npc);
+ a.equal(o[0].cost.food,2);a.equal(o[2].locked,false);a.ok(o[3].patron);
+ a.ok(living.act(w,npc,s,bag,npc,o[3].key).notice);a.equal(living.perks(s).shield,0);
+ const other=w.life.npcs.find(n=>n.faction==='nomads'&&n.role==='trader');
+ a.ok(living.offers(w,s,other)[3].locked);s=living.secure(s,w);a.equal(s.life.patron,'wardens');a.equal(living.perks(s).shield,15);
+ w=livingWorld(48,'north',s);const n=w.life.npcs.find(n=>n.faction==='nomads'&&n.role==='trader');a.ok(living.act(w,n,s,bag,n,living.offers(w,s,n)[3].key).notice);
+ s=living.secure(s,w);a.equal(s.life.patron,'nomads');a.deepEqual(living.perks(s),{shield:0,weight:15})
+});
+test('011 timed events appear, expiry removes marker, and choice is mutually exclusive',()=>{
+ const w=livingWorld(47),bag={metal:0,food:3,fiber:3,parts:0,data:0};
+ for(let i=0;i<1501;i++)living.step(w,b.home,1/60);
+ const q=w.life.event;a.ok(q&&!q.done);a.equal(living.events[q.def].id,'courier');w.life.tracked=true;a.equal(living.marker(w),q);
+ const choices=living.offers(w,zero,q);a.ok(living.act(w,q,zero,bag,q,choices[0].key).notice);a.equal(bag.parts,3);a.equal(bag.food,1);a.equal(w.life.rep.nomads,2);
+ a.ok(living.act(w,q,zero,bag,q,choices[1].key).error);a.equal(w.life.events,1);a.equal(living.marker(w),null);
+ living.step(w,b.home,1/60);a.equal(w.life.event,null);a.equal(living.secure(zero,w).life.events,1);
+ const second=livingWorld(48);second.life.age=25;living.step(second,b.home,1/60);second.life.event.left=.01;second.life.tracked=true;
+ living.step(second,b.home,.02);a.equal(second.life.event,null);a.equal(living.marker(second),null);a.equal(second.life.events,0)
+});
+test('011 all event types and choices yield positive rewards without negative goods',()=>{
+ for(let seed=47;seed<50;seed++){
+  const w=livingWorld(seed),bag={metal:10,food:10,fiber:10,parts:10,data:10};
+  w.life.age=25;living.step(w,b.home,1/60);const q=w.life.event,o=living.offers(w,zero,q)[0];
+  a.ok(b.free(q,w.walls,.23));a.ok(living.act(w,q,zero,bag,q,o.key).notice);a.ok(Object.values(bag).every(n=>n>=0));a.equal(w.life.events,1)
+ }
+});
+test('011 encounter and atlas UI, actual secure transaction, pause and death',()=>{
+ const {run,el,db}=game();
+ run('loot.food=4;const trader=world.life.npcs[0];Object.assign(p,{x:trader.x,y:trader.y});interact()');
+ a.equal(run('engine.id'),'encounter');a.match(el.encounterName.textContent,/Rhea/);const clock=run('world.life.clock');
+ run('simulate(2)');a.equal(run('world.life.clock'),clock);el.encounterOption0.onclick();
+ a.equal(run('loot.parts'),2);a.equal(run('world.life.rep.wardens'),1);
+ el.encounterClose.onclick();run('Object.assign(p,BZ.home);secure()');
+ a.equal(b.load(db).life.rep.wardens,1);a.equal(b.load(db).life.trades,1);a.equal(b.load(db).progress.stock.parts,2);
+ run('world.life.age=25;simulate(1/60)');el.atlasOpen.onclick();a.ok(!el.trackEvent.hidden);el.trackEvent.onclick();a.ok(run('world.life.tracked'));
+ el.atlasClose.onclick();run('world.life.rep.nomads=2;loot.data=5;p.hp=0;simulate(1/60)');
+ a.equal(run('world.life.rep.nomads'),0);a.equal(b.load(db).life.rep.nomads,0);a.equal(run('loot.data'),0)
+});
+test('011 storm reduces sprint endurance and fog reduces map reveal',()=>{
+ const {run}=game();run('world.life.age=0;world.life.weather="clear";keys.ShiftLeft=true;joy=[1,0];simulate(1)');
+ const normal=run('p.stamina');a.equal(normal,76);
+ // Find a deterministic storm at the next weather boundary.
+ run('world.life.seed=Array.from({length:500},(_,i)=>i).find(i=>Living.weatherAt(49,i,world.region)==="storm");world.life.age=49;p.stamina=100;keys.ShiftLeft=true;sprintOn=true;joy=[1,0];simulate(1)');
+ a.ok(run('p.stamina')<normal);
+ const w=regions.create(47);w.visited.clear();regions.reveal(w,{x:35,y:35},false,.64);const fog=w.visited.size;
+ w.visited.clear();regions.reveal(w,{x:35,y:35},false,1);a.ok(fog<w.visited.size)
+});
+test('011 weather audio uses independent effects bus and fades out indoors',()=>{
+ const levels=[],sliders={music:{value:55},fx:{value:72}};
+ class AC{constructor(){this.currentTime=0;this.state='running';this.sampleRate=64}createGain(){const i=levels.length;levels.push(0);return {connect(){},gain:{setTargetAtTime(v){levels[i]=v}}}}createBuffer(){return {getChannelData:()=>new Float32Array(64)}}createBiquadFilter(){return {frequency:{},Q:{},connect(){}}}resume(){return Promise.resolve()}decodeAudioData(){return Promise.resolve({})}createBufferSource(){return {connect(){},start(){}}}}
+ const sound=vm.runInNewContext(read('audio.js')+';Score',{window:{AudioContext:AC,addEventListener(){}},fetch:async()=>({arrayBuffer:async()=>[]}),document:{getElementById:id=>sliders[id],addEventListener(){}}});
+ sound.setup();sound.unlock();sound.change('field');const baseline=levels[4];sound.weather('storm');a.ok(levels[4]>baseline);sound.change('bunker');a.equal(levels[4],0)
+});
+test('011 faction camps, all patrol route stops and first three event spawn positions reachable',()=>{
+ for(const id of prog.rids){
+  const w=livingWorld(47,id),N=w.size*2,seen=new Uint8Array(N*N),queue=[],idx=(x,y)=>x+y*N;
+  const x=Math.round(b.home.x*2),y=Math.round(b.home.y*2);queue.push([x,y]);seen[idx(x,y)]=1;
+  for(let j=0;j<queue.length;j++){let [x,y]=queue[j];for(let [u,v] of [[x+1,y],[x-1,y],[x,y+1],[x,y-1]]){
+   if(u<0||v<0||u>=N||v>=N||seen[idx(u,v)])continue;
+   if(b.free({x:u/2,y:v/2},w.walls,.24)&&b.clear({x:x/2,y:y/2},{x:u/2,y:y/2},w.walls,.24)){seen[idx(u,v)]=1;queue.push([u,v])}
+  }}
+  const reachable=q=>{for(let x=Math.floor(q.x*2)-2;x<=Math.ceil(q.x*2)+2;x++)for(let y=Math.floor(q.y*2)-2;y<=Math.ceil(q.y*2)+2;y++)if(seen[idx(x,y)]&&b.dist({x:x/2,y:y/2},q)<1.55&&b.clear({x:x/2,y:y/2},q,w.walls))return true;return false};
+  a.ok([...w.life.camps,...w.life.npcs.flatMap(n=>n.route)].every(reachable),id);
+  for(let j=0;j<3;j++){w.life.event=null;w.life.age=w.life.nextEvent;living.step(w,b.home,1/60);a.ok(w.life.event&&reachable(w.life.event),id+' event '+j)}
+ }
+});
+const hardship=require('./hardship'),supply012=require('./supply');
+function hardWorld(s=zero,id='north',seed=47){const w=regions.create(seed,id);supply012.prepare(w,seed);hardship.prepare(w,s);return w}
+test('012 lower loot, finite starter ammunition, increasing research and expansion costs',()=>{
+ const plain=regions.create(47);supply012.prepare(plain,47);const w=hardWorld();
+ a.ok(w.items[0].metal<plain.items[0].metal);a.ok(w.items[0].scrap<plain.items[0].scrap);
+ a.equal(prog.weapons.pistol.reserve,24);a.equal(prog.tech.find(n=>n.id==='salvage').cost.metal,8);
+ a.equal(prog.weapons.ion.cost.metal,46);a.equal(hardship.costLevel(6),65);
+ a.equal(w.relay.required,12);a.equal(hardWorld(zero,'rift').relay.required,16)
+});
+test('012 depleted fixed sites survive extraction, reload and region trips, and recover with field activity',()=>{
+ const w=hardWorld(),q=w.items[0],n=w.nodes[0];hardship.mark(w,q);hardship.mark(w,n);
+ let s=hardship.secure(zero,w);a.ok(hardship.valid(s.hardship));const db=storage();b.save(db,s);s=b.load(db);
+ const again=hardWorld(s,'north',48);a.ok(!again.items.some(o=>o.hardKey===q.hardKey));a.ok(again.nodes.find(o=>o.hardKey===n.hardKey).gathered);
+ const ash=hardWorld(s,'ash',48);a.ok(ash.items.some(o=>o.hardKey===q.hardKey));
+ for(let i=0;i<2400;i++)hardship.advance(again,b.home,.1,true);
+ a.equal(again.hard.field,s.hardship.field);
+ for(let i=0;i<2400;i++)hardship.advance(again,{x:25,y:25},.1,false);
+ a.equal(again.hard.field,s.hardship.field);
+ for(let i=0;i<2500;i++)hardship.advance(again,{x:25,y:25},.1,true);
+ s=hardship.secure(s,again);const recovered=hardWorld(s,'north',49);a.ok(recovered.items.some(o=>o.hardKey===q.hardKey));a.ok(!recovered.nodes.find(o=>o.hardKey===n.hardKey).gathered)
+});
+test('012 actual chest and resource collection cannot be reset by repeatedly securing on the spot',()=>{
+ const {run,db}=game();const key=run('world.items[0].hardKey');
+ run('Object.assign(p,{x:10.7,y:7.1});interact();finish("scrap");Object.assign(p,BZ.home);secure()');
+ a.ok(b.load(db).hardship.depleted.north[key]>0);a.equal(run('world.items.some(q=>q.hardKey==='+JSON.stringify(key)+')'),false);
+ const node=JSON.parse(run('JSON.stringify(world.nodes[0])'));
+ run('Object.assign(p,{x:'+node.x+',y:'+node.y+'});interact();for(let i=0;i<130;i++)simulate(1/60);Object.assign(p,BZ.home);secure()');
+ a.ok(b.load(db).hardship.depleted.north[node.hardKey]>0);a.ok(run('world.nodes[0].gathered'))
+});
+test('012 fewer rewards for repeat regional contract, full rewards on first attempt',()=>{
+ const s={...zero,progress:{...prog.fresh(),contracts:{north:1,ash:0,rift:0}}};
+ const run=s=>{const w=hardWorld(s),loot={metal:0,food:0,parts:0,data:0};for(const q of w.contract.steps){a.ok(regions.begin(w,q,q,loot,prog.get(s)).started);a.ok(regions.advance(w,q,loot,6,{}).complete)}return loot};
+ const first=run(zero),repeat=run(s);a.equal(first.metal,7);a.equal(repeat.metal,3);a.ok(repeat.parts<first.parts)
+});
+test('012 armor must be outmaneuvered or broken; health still finite',()=>{
+ const w=hardWorld(zero,'rift'),e={x:20,y:20,variant:'guard',hp:5,max:5};hardship.decorate(w,e,3);
+ e.tactics.fx=1;e.tactics.fy=0;
+ a.equal(e.tactics.plates,3);a.equal(hardship.hitPower(e,{power:1,dx:-1,dy:0}),0);a.equal(e.tactics.plates,2);
+ a.equal(hardship.hitPower(e,{power:1,dx:1,dy:0}),1);a.equal(e.tactics.plates,2);
+ e.wind=.4;a.equal(hardship.hitPower(e,{power:1,dx:-1,dy:0}),1);a.equal(e.tactics.plates,2)
+});
+test('012 shooting alerts actual enemies and they pursue the last known position without clipping',()=>{
+ const w=hardWorld();w.walls=[];w.walls.extent=62;
+ const p={x:16,y:16},e={x:23,y:16,hp:3,max:3,variant:'runner'};w.enemies=[e];hardship.decorate(w,e);
+ hardship.noise(w,p,8);a.ok(e.tactics.alert>0);a.deepEqual(e.tactics.last,p);const old={...e};
+ for(let i=0;i<80;i++){hardship.chase(w,e,p,1/60,10);a.ok(b.free(e,w.walls))}
+ a.ok(b.dist(e,p)<b.dist(old,p)-2)
+});
+test('012 safe zone prevents risk-free shooting, finite reserve and bloom punish moving fire',()=>{
+ const {run}=game();run('world.walls=[];world.enemies=[];aimStick={x:1,y:0};fire()');a.equal(run('gun.ammo'),12);
+ run('p.x=12;p.vx=3;fire()');a.equal(run('gun.ammo'),11);a.ok(run('gun.bloom>0'));a.ok(run('Math.abs(gun.bullets[0].dx-Math.SQRT1_2)>.01'));
+ run('gun.delay=0;gun.ammo=1;gun.reserve=0;fire();for(let i=0;i<150;i++)Combat.step(gun,p,world,1/60,()=>{})');
+ a.equal(run('gun.ammo'),0);a.equal(run('gun.reserve'),0);a.equal(run('Combat.reload(gun)'),false)
+});
+test('012 actual tactically initialized runner attack is dangerous and dodge remains possible',()=>{
+ const {run}=game();run('p.x=18;p.y=15;world.walls=[];world.hard.risk=3;world.enemies=[{x:18.9,y:15,variant:"runner",max:3,hp:3}];Hardship.decorate(world,world.enemies[0]);Combat.enemies(gun,p,world,loot,.01,()=>{})');
+ a.ok(run('world.enemies[0].wind>0'));
+ run('p.y=17;Combat.enemies(gun,p,world,loot,.31,()=>{})');a.equal(run('p.hp'),100);
+ run('p.y=15;world.enemies[0].cool=0;Combat.enemies(gun,p,world,loot,.01,()=>{});Combat.enemies(gun,p,world,loot,.31,()=>{})');a.equal(run('p.hp'),77)
+});
+test('012 field treatment consumes food only after holding still; interrupted healing and hunger',()=>{
+ const {run,el}=game();run('p.x=12;p.y=12;world.walls=[];world.enemies=[];p.hp=50;loot.food=5;heal()');
+ a.ok(run('p.treatment>0'));a.equal(run('loot.food'),5);
+ run('joy=[1,0];simulate(.1)');a.equal(run('p.treatment'),0);a.equal(run('loot.food'),5);
+ run('joy=[0,0];p.vx=p.vy=0;heal();for(let i=0;i<101;i++)simulate(1/60)');
+ a.equal(run('p.hp'),75);a.equal(run('loot.food'),2);
+ run('p.hunger=20');el.eat.onclick();a.equal(run('p.hunger'),58);a.equal(run('loot.food'),1);
+ run('p.hunger=0;p.hp=60;simulate(1)');a.ok(run('p.hp<60'))
+});
+test('012 workshop reserve purchase is atomic and only at base',()=>{
+ const {run,el,db}=game();run('commit({...s,metal:10,progress:{...Progress.fresh(),stock:{parts:3,fiber:0,data:0}}});gun.reserve=0');
+ el.openLab.onclick();el.tabArsenal.onclick();el.resupply.onclick();a.equal(run('gun.reserve'),18);a.equal(b.load(db).metal,7);a.equal(b.load(db).progress.stock.parts,2);
+ db.setItem=()=>{throw Error('quota')};el.resupply.onclick();a.equal(run('gun.reserve'),18);a.equal(run('s.metal'),7)
+});
+test('012 death loses volatile work, leaves secured progress and records death count',()=>{
+ const {run,db}=game();run('commit({...s,metal:20});loot.parts=5;Hardship.mark(world,world.nodes[0]);p.hp=0;simulate(1/60)');
+ a.equal(b.load(db).metal,20);a.equal(b.load(db).hardship.death,1);a.equal(run('loot.parts'),0);a.equal(run('world.nodes[0].gathered'),false)
+});
+test('012 repeated successful relay claims are recorded and pay less on later runs',()=>{
+ const w=hardWorld(),s=hardship.secure(zero,Object.assign(w,{hard:{...w.hard,relayClaim:true}}));
+ a.equal(s.hardship.relay.north,1);const second=hardWorld(s);a.ok(second.hard.repeatRelay);
+ const first=hardWorld(),complete=w=>{w.relay.phase='charging';w.relay.time=w.relay.required;w.relay.reinforced=true;supply012.charge(w,w.relay,0);return w.gold.metal};
+ a.ok(complete(second)<complete(first))
+});
+test('012 actual motion slows while firing and reloading, exposing careless kiting',()=>{
+ const sample=(mode)=>{const {run}=game();return run(`p.x=18;p.y=18;world.walls=[];world.enemies=[];joy=[1,0];${mode==='fire'?'keys.Space=true;aimStick={x:1,y:0};':mode==='reload'?'gun.reload=1.18;':''}const x0=p.x,y0=p.y;for(let i=0;i<48;i++)simulate(1/60);Math.hypot(p.x-x0,p.y-y0)`)};
+ const normal=sample('normal'),fire=sample('fire'),reload=sample('reload');a.ok(fire<normal*.8);a.ok(reload<normal*.9)
+});
+test('012 actual multi-opponent encounter punishes stationary firing',()=>{
+ const {run,db}=game();
+ run('p.x=24;p.y=24;world.hard.risk=3;world.walls=[];world.walls.extent=62;world.enemies=[{x:27,y:24,variant:"runner",hp:3,max:3},{x:24,y:27,variant:"guard",hp:5,max:5},{x:28,y:26,variant:"shooter",hp:3,max:3},{x:21,y:24,variant:"runner",hp:3,max:3}];world.enemies.forEach((e,i)=>Hardship.decorate(world,e,i));keys.Space=true;for(let i=0;i<600&&!Hardship.get(s).death;i++)simulate(1/60);keys={};');
+ a.ok(run('Hardship.get(s).death>0||p.hp<35'));a.ok(!b.load(db).metal)
 });

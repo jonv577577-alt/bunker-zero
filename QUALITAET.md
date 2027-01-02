@@ -1,4 +1,4 @@
-# BUNKER ZERO · Qualitätsstand 010
+# BUNKER ZERO · Qualitätsstand 012
 
 Ziel sind mindestens 90 von 100 Punkten je Bereich. Die Ergebnisse unten dokumentieren die Testabdeckung. Eine bestandene Funktionsprüfung ist keine Punktbewertung. Die Beurteilung durch Spieler und die Messung auf dem Zielgerät stehen aus.
 
@@ -14,7 +14,7 @@ Ziel sind mindestens 90 von 100 Punkten je Bereich. Die Ergebnisse unten dokumen
 | Performance | 90/100 | Gleiche Simulationsschritte bei simulierten 30, 60 und 120 Bildern pro Sekunde. | Tatsächliche Bildzeiten, Energie und Speicher über 20 Minuten messen. |
 | Multiplayer und Sprachchat | 90/100 | Solo-Modus vorhanden. | Netzwerkbetrieb, Server, Sprachchat, Stummschalten und Melden fehlen. |
 | Datensicherheit | 90/100 | Lokales Backup, ungültige Daten, Überlauf, fehlgeschlagenes Speichern sowie Erhalt des alten Schema-1-Lagers, Ausbau- und Auftrags-Speicher geprüft. | Gerätewechsel und Verlust lokaler Daten sind nicht abgesichert. |
-| Updates | 90/100 | Offline-Abruf aller Spielressourcen bei simuliertem Netzausfall geprüft. | Upgrade 009 → 010 und Offline-Neustart auf installiertem iPhone prüfen. |
+| Updates | 90/100 | Offline-Abruf aller Spielressourcen bei simuliertem Netzausfall geprüft. | Upgrade 010 → 012 und Offline-Neustart auf installiertem iPhone prüfen. |
 
 ## Tests der Version 008
 
@@ -37,9 +37,22 @@ Zwei reproduzierte Verläufe auf der ersten Karte unterscheiden sich im Verhalte
 - Bestehendes Spielstandschema bleibt unverändert; Forschung, Rüstung, Ressourcen, Arsenal und Kartengebiet ergänzen den optionalen Fortschritt. Keine Garantie gegen Löschung lokaler Browserdaten.
 - Keine vollständige iPhone-Geräteprüfung, keine Messung realer Dauerleistung und keine Spielerwertung. Multiplayer, Handel, freies Platzieren von Basiswänden und Basisraids sind nicht enthalten.
 
+## Tests der Version 011
+
+- 75 automatisierte Tests und 9 ältere Assertions. Neue Tests: kompatibler optionaler Weltfortschritt, Fraktionslager in allen drei Regionen, NPC-Bewegung und Kollision, Tageszeit/Wetter, Tausch ohne Doppelzahlung, Ruf und exklusive Partnerschaft, drei Eventtypen mit exklusiver Entscheidung, Ablauf, UI-Interaktion, Bergung und Tod, Sprint/Erkundung und Audio.
+- Originale Blender-Modelle: vier Außenposten-/Ereignisobjekte, zwei Reisende mit drei Bewegungsframes. Canvas-Renders mit realen Texturen: Tag, Nacht, Außenposten und Karte kontrolliert, Beschriftungen nach der Sichtprüfung entzerrt. Alle Fraktionslager, Patrouillenpunkte und die ersten drei Ereignisorte je Region in der Halbzellen-Navigationsprüfung erreichbar.
+- Noch offen: echtes iPhone, Langzeitspielspaß, Ausgleich der Handelsökonomie, tiefergehende Fraktions-AI, freier Basenbau und große Raids.
+- Die Welt simuliert nur aktive Expeditionen. Keine Simulation bei geschlossenem Spiel; keine Cloud-Spielstände.
+
+## Tests der Version 012
+
+- 89 automatisierte Tests und 9 ältere Assertions bestanden. Die 75 zuvor bestandenen Prüfungen wurden für bewusst geänderte Balancewerte (z. B. Forschungskosten, Reserveschusszahl, Relaydauer, Bonusmunition) aktuell gehalten. 14 neue Prüfungen zu begrenzter Munition, Loot-Verknappung, persistentem Erschöpfungsstatus, Haltedauer/Behandlung, hungerbedingtem Zustand, taktischer Verfolgung, Panzerung, Rückzug, Bewegungsabzug beim Schießen, erneutem Auftragsgewinn, transaktionaler Munition und Todesverlust.
+- In einem kontrollierten Simulationstest mit vier tatsächlichen taktischen Gegnern der höchsten Risikostufe endet stationäres Dauerfeuer mit schwerer Verwundung oder Tod; ein einzelner schneller Gegner kann weiterhin durch rechtzeitiges Ausweichen umgangen werden. Die vollständige nichtkämpfende Rettungsmission bleibt mit analoger Steuerung erfolgreich.
+- Der kombinierte Stand enthält sämtliche Änderungen 011 und 012. Keine Live-Geräteprüfung auf Jonas' iPhone, keine echte Langzeitbewertung der Balance. Ein eigenständiger frei platzierbarer Basisbau, umfangreiche Raids und Multiplayer fehlen weiterhin.
+
 ## Nächste Prüfungen / Erweiterungen
 
-1. Installation und Test des 010-Updates auf einem iPhone: Zweifingersteuerung, Raumdialoge, Leistung, Audio, Drehung und Flugmodus.
+1. Installation und Test des 012-Updates auf einem iPhone: Zweifingersteuerung, Raumdialoge, Leistung, Audio, Drehung und Flugmodus.
 2. Bunker-Bauteile für Türen, Barrikaden, Schäden und Reparatur, Basisverteidigung mit verschiedenen Gegnerwellen.
 3. Mehr Aufgaben in neuen Regionen, Handel und Bewohnerrollen. Kampf mit Rückstoß, Feindverhalten und Animationen verbessern.
 4. Multiplayer und Sprachchat benötigen Serverarchitektur und Sicherheitskonzept; fehlen weiterhin.

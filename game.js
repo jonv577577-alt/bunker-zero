@@ -4,17 +4,18 @@ let store;
 try{store=localStorage}catch{}
 let s=BZ.load(store),seed=47+s.runs,world,p,loot,beam=null,hit=0,dir=.4,t=0,paused=true,drone=null,buildTime=-10,started=false;
 let gun,guns={},sprintOn=false,lastReveal=-1,labTab='research',aimStick=null,origin=null,opened=null,foot=0;
+let encounter=null,encounterOptions=[];
 let inBunker=false,inside=null,panelTarget=null,panelActions=[],bunkerFoot=0;
 let keys={},joy=[0,0],stickId=null,fireId=null,expire=0;
 function say(message,seconds=2.2){$('msg').textContent=message;expire=t+seconds}
 function reset(){
   const v=Progress.get(s),stamina=Progress.hasTech(v,'stamina')?150:100;
-  p={...BZ.home,hp:100+BZ.armor(s.level),vx:0,vy:0,stamina,maxStamina:stamina};
+  p={...BZ.home,hp:100+BZ.armor(s.level),vx:0,vy:0,stamina,maxStamina:stamina,hunger:100,treatment:0};
   loot={metal:0,food:0,cell:0,shield:0,ammo:0,speed:0,fiber:0,parts:0,data:0};
-  guns={pistol:Combat.make('pistol')};if(v.equip!=='pistol')guns[v.equip]=Combat.make(v.equip,Progress.hasTech(v,'ammo'));gun=guns[v.equip];
-  world=Regions.create(seed,v.region);for(const cell of v.explored[v.region])world.visited.add(cell);Supply.prepare(world,seed);
+  guns={pistol:Combat.make('pistol',Progress.hasTech(v,'ammo'))};if(v.equip!=='pistol')guns[v.equip]=Combat.make(v.equip,Progress.hasTech(v,'ammo'));gun=guns[v.equip];
+  world=Regions.create(seed,v.region);for(const cell of v.explored[v.region])world.visited.add(cell);Supply.prepare(world,seed);Hardship.prepare(world,s);Living.create(world,seed,s);encounter=null;
   if(world.region==='north')Shelter.prepareRescue(world,Shelter.get(s));
-  loot.shield=Shelter.stats(Shelter.get(s)).shield+(Progress.hasTech(v,'weave')?15:0);
+  loot.shield=Shelter.stats(Shelter.get(s)).shield+(Progress.hasTech(v,'weave')?15:0)+Living.perks(s).shield;
   drone=Wing.create(p,s.level);buildTime=-10;beam=null;hit=0;sprintOn=false;lastReveal=-1
 }
 reset();
@@ -26,9 +27,9 @@ function secure(){
   if(engine.id!=='game'||!BZ.atHome(p))return;
   const rescued=Shelter.ready(world,p);
   if(world.rescue?.found&&!rescued)return say('Warte, bis Ivo den Bunker erreicht hat.');
-  if(!(loot.metal||loot.food||loot.fiber||loot.parts||loot.data)&&!rescued&&!world.contract.done)return say('Sammle zuerst Beute oder Rohstoffe.');
+  if(!(loot.metal||loot.food||loot.fiber||loot.parts||loot.data)&&!rescued&&!world.contract.done&&!Living.pending(world)&&!Hardship.pending(world))return say('Sammle zuerst Beute oder Rohstoffe.');
   let next;
-  try{next=Progress.secure(Shelter.settle(BZ.extract(s,loot),rescued),loot,world)}catch{return say('Lager voll. Beute bleibt erhalten.')}
+  try{next=Hardship.secure(Living.secure(Progress.secure(Shelter.settle(BZ.extract(s,loot),rescued),loot,world),world),world)}catch{return say('Lager voll. Beute bleibt erhalten.')}
   if(commit(next)){
     say(rescued?'Ivo gerettet · Er lebt jetzt im Bunker.':world.contract.done?'Auftrag und Rohstoffe gesichert · Forschung verfügbar':'Gesichert · '+loot.metal+' Metall · '+loot.food+' Nahrung · '+resourceText(loot));
     Score.cue('secure');seed++;reset()
@@ -37,8 +38,8 @@ function secure(){
 function upgrade(){
   if(engine.id!=='game'||!BZ.atHome(p))return;
   if(s.level>=7)return say('Bunker vollständig ausgebaut');
-  let next=BZ.upgrade(s);
-  if(next===s)return say('Noch '+(s.level*5-s.metal)+' Metall im Lager nötig');
+  const cost=Hardship.costLevel(s.level);if(s.metal<cost)return say('Noch '+(cost-s.metal)+' Metall im Lager nötig');
+  let next={...s,metal:s.metal-cost,level:s.level+1};
   if(commit(next)){
     p.hp+=10;buildTime=t;Score.cue('build');
     if(!drone)drone=Wing.create(p,s.level);
@@ -46,22 +47,45 @@ function upgrade(){
   }
 }
 function heal(){
-  if(engine.id!=='game')return;
-  let max=100+BZ.armor(s.level);
-  if(p.hp>=max)return say('Gesundheit voll',1);
-  if(loot.food>=2)loot.food-=2;
-  else if(s.food>=2){if(!commit({...s,food:s.food-2}))return}
-  else return say('Du brauchst 2 Nahrung');
-  p.hp=Math.min(max,p.hp+(s.level>=4?55:35));Score.cue('supply');say('Verband angelegt',1)
+ if(engine.id!=='game')return;
+ const max=100+BZ.armor(s.level);
+ if(p.hp>=max)return say('Gesundheit voll',1);
+ if(!BZ.atHome(p)){
+  if(p.treatment)return say('Behandlung läuft · Stillhalten',1);
+  if(loot.food<3)return say('Im Feld brauchst du 3 Nahrung im Rucksack');
+  if(Math.hypot(p.vx,p.vy)>.25||fireId!==null||keys.Space)return say('Zum Heilen stillstehen');
+  p.treatment=1.65;p.healHp=p.hp;return say('Feldverband · 1,65 s stillhalten',2)
+ }
+ if(loot.food>=2)loot.food-=2;
+ else if(s.food>=2){if(!commit({...s,food:s.food-2}))return}
+ else return say('Du brauchst 2 Nahrung');
+ p.hp=Math.min(max,p.hp+(s.level>=4?55:35));Score.cue('supply');say('Verband angelegt',1)
+}
+function eat(){
+ if(engine.id!=='game')return;
+ if(p.hunger>=95)return say('Du bist bereits satt');
+ if(loot.food>0)loot.food--;
+ else if(BZ.atHome(p)&&s.food>0){if(!commit({...s,food:s.food-1}))return}
+ else return say('Keine Nahrung im Rucksack');
+ p.hunger=Math.min(100,p.hunger+38);Score.cue('supply');say('Ration gegessen · +38 Sättigung')
+}
+function treat(dt){
+ if(!p.treatment)return;
+ if(Math.hypot(p.vx||0,p.vy||0)>.22||fireId!==null||keys.Space||p.hp<p.healHp){p.treatment=0;say('Feldverband abgebrochen');return}
+ p.treatment=Math.max(0,p.treatment-dt);
+ if(!p.treatment&&loot.food>=3){
+  loot.food-=3;p.hp=Math.min(100+BZ.armor(s.level),p.hp+(s.level>=4?36:25));Score.cue('supply');say('Feldverband abgeschlossen',2)
+ }
 }
 function fire(){
  if(engine.id!=='game')return;
+ if(BZ.atHome(p)){if(t>expire)say('Sicherheitszone · Erst den Bunkerbereich verlassen',1);return}
  const a=Combat.shoot(gun,p,world,loot,aimStick);
  if(!a){
   if(!gun.ammo&&!gun.reload&&gun.reserve===0){if(t>expire)say('Keine Munition · Mit Waffe zur K-12 wechseln',2)}else if(!gun.delay&&!gun.reload&&!aimStick&&t>expire)say('Kein Ziel · Zum freien Zielen ziehen',.66);
   return
  }
- Score.cue(gun.id==='spread'?'scatter':gun.id==='needle'?'precision':gun.id==='ion'?'ionfire':'fire');if(gun.reload)Score.cue('reload');
+ Score.cue(gun.id==='spread'?'scatter':gun.id==='needle'?'precision':gun.id==='ion'?'ionfire':'fire');if(gun.reload)Score.cue('reload');if(p.treatment){p.treatment=0;say('Feldverband abgebrochen')}
  dir=Math.atan2((a.x+a.y)*.5,a.x-a.y);
  beam={until:t+.082}
 }
@@ -74,7 +98,8 @@ function interact(){
   else return say('Ivo braucht 1 Nahrung. Öffne eine Vorratskiste.');
   world.rescue.found=true;world.rescue.trail=[{x:p.x,y:p.y}];Score.cue('supply');return say('Ivo folgt dir · Gemeinsam zurück zum Bunker.',3.5)
  }
- const q=Supply.nearest(world,p,s.level),node=Regions.nearest(world,p);
+ const q=Supply.nearest(world,p,s.level),node=Regions.nearest(world,p),meeting=Living.nearest(world,p);
+ if(meeting&&(!q||BZ.dist(p,meeting)<BZ.dist(p,q))&&(!node||BZ.dist(p,meeting)<BZ.dist(p,node)))return openEncounter(meeting);
  if(node&&(!q||BZ.dist(p,node)+.18<BZ.dist(p,q))){
   const result=Regions.begin(world,p,node,loot,Progress.get(s));
   say(result.error||Regions.label(node)+' · Bleib in Reichweite',2.2);if(result.started)Score.cue('select');return
@@ -120,20 +145,20 @@ function showInfo(help){
  $('resume').textContent=help?'Zurück':'Weiterspielen';
  $('home').hidden=help;
  $('account').textContent='Bunker '+s.level+' · '+s.runs+' Expeditionen gesichert · Lager mit '+s.metal+' Metall und '+s.food+' Nahrung.';
- $('next').textContent=s.level<7?'Nächster Ausbau für '+(s.level*5)+' Metall · '+Wing.names[s.level+1]:'Maximalstufe · Notrettung einmal pro Expedition';
+ $('next').textContent=s.level<7?'Nächster Ausbau für '+(Hardship.costLevel(s.level))+' Metall · '+Wing.names[s.level+1]:'Maximalstufe · Notrettung einmal pro Expedition';
  if(!$('storage').textContent)$('storage').textContent='Lager und Ausbau bleiben auf diesem Gerät. Beim Neuladen endet die laufende Expedition.'
 }
 engine.onChange=id=>{
  releaseAll();paused=id!=='game'&&id!=='bunker';
- $('spoils').hidden=id!=='loot';$('shelterPanel').hidden=id!=='bunkerPanel';$('labPanel').hidden=id!=='lab';$('atlasPanel').hidden=id!=='atlas';
+ $('spoils').hidden=id!=='loot';$('shelterPanel').hidden=id!=='bunkerPanel';$('labPanel').hidden=id!=='lab';$('atlasPanel').hidden=id!=='atlas';$('encounterPanel').hidden=id!=='encounter';
  Score.change(id==='game'?'field':id==='title'?'menu':(id==='bunker'||id==='bunkerPanel')?'bunker':'low');
  $('start').hidden=id!=='title';$('session').hidden=paused;
- for(const id of ['fire','reload','med','sprint','weaponHud','staminaTrack'])$(id).hidden=inBunker;
+ for(const id of ['fire','reload','med','eat','sprint','weaponHud','staminaTrack','hungerTrack'])$(id).hidden=inBunker;
  $('overlay').hidden=id!=='pause'&&id!=='help';
  if(id==='pause'||id==='help')showInfo(id==='help');
  if(id==='title')$('play').setAttribute?.('aria-label',started?'Fortsetzen':'Spielen')
 };
-$('extract').onclick=secure;$('upgrade').onclick=upgrade;$('med').onclick=heal;
+$('extract').onclick=secure;$('upgrade').onclick=upgrade;$('med').onclick=heal;$('eat').onclick=eat;
 $('play').onclick=()=>{Score.unlock();Score.cue('select');engine.go(inBunker?'bunker':'game')};
 $('about').onclick=()=>engine.go('help');
 $('home').onclick=()=>engine.go('title');
@@ -144,7 +169,7 @@ window.addEventListener('blur',loseFocus);
 document.addEventListener('visibilitychange',()=>{if(document.hidden)loseFocus()});
 window.addEventListener('keydown',e=>{
  if(e.code==='Escape'&&!e.repeat){
-  if(engine.id==='lab'||engine.id==='atlas')closeCommand();else if(engine.id==='bunkerPanel')closeInterior();else if(engine.id==='loot')finish(null);else if(engine.id==='help')engine.go('title');
+  if(engine.id==='lab'||engine.id==='atlas')closeCommand();else if(engine.id==='bunkerPanel')closeInterior();else if(engine.id==='loot')finish(null);else if(engine.id==='encounter')closeEncounter();else if(engine.id==='help')engine.go('title');
   else pause(!paused);
   return
  }
@@ -154,7 +179,7 @@ window.addEventListener('keydown',e=>{
  if(paused)return;
  if(e.code==='Space')e.preventDefault();
  keys[e.code]=true;if(e.repeat)return;
- if(e.code==='KeyF')interact();if(e.code==='KeyR')loadGun();if(e.code==='Space')fire();if(e.code==='KeyE')secure();if(e.code==='KeyB')upgrade();if(e.code==='KeyH')heal();if(e.code==='KeyG')enterBunker();if(e.code==='KeyM')openAtlas();if(e.code==='KeyT')openLab();if(e.code==='KeyQ')switchGun()
+ if(e.code==='KeyF')interact();if(e.code==='KeyR')loadGun();if(e.code==='Space')fire();if(e.code==='KeyE')secure();if(e.code==='KeyB')upgrade();if(e.code==='KeyH')heal();if(e.code==='KeyJ')eat();if(e.code==='KeyG')enterBunker();if(e.code==='KeyM')openAtlas();if(e.code==='KeyT')openLab();if(e.code==='KeyQ')switchGun()
 });
 window.addEventListener('keyup',e=>delete keys[e.code]);
 function steer(e){
@@ -184,7 +209,7 @@ for(const type of ['pointerup','pointercancel','lostpointercapture']){
   })
 }
 function resourceText(v){return (v.fiber||0)+' F · '+(v.parts||0)+' B · '+(v.data||0)+' D'}
-function carrying(){return !!(loot.metal||loot.food||loot.fiber||loot.parts||loot.data||loot.cell)}
+function carrying(){return !!(loot.metal||loot.food||loot.fiber||loot.parts||loot.data||loot.cell||Living.pending(world)||Hardship.pending(world))}
 function switchGun(){
  if(engine.id!=='game')return;
  const v=Progress.get(s);if(v.equip==='pistol')return;
@@ -198,40 +223,50 @@ function hud(){
  const at=BZ.atHome(p),max=100+BZ.armor(s.level);
  $('bar').style.width=p.hp/max*100+'%';$('bar').style.background=p.hp<35?'#ff7559':'#77ead1';
  const rescue=Shelter.nearRescue(world,p),raw=rescue?null:Supply.nearest(world,p,s.level),relay=world.relay;
- const nearNode=rescue?null:Regions.nearest(world,p),node=nearNode&&(!raw||BZ.dist(p,nearNode)+.18<BZ.dist(p,raw))?nearNode:null,q=node?null:raw;
+ const nearNode=rescue?null:Regions.nearest(world,p),meeting=rescue?null:Living.nearest(world,p),social=meeting&&(!raw||BZ.dist(p,meeting)<BZ.dist(p,raw))&&(!nearNode||BZ.dist(p,meeting)<BZ.dist(p,nearNode))?meeting:null;
+ const node=!social&&nearNode&&(!raw||BZ.dist(p,nearNode)+.18<BZ.dist(p,raw))?nearNode:null,q=node||social?null:raw;
  const work=world.work,profile=Combat.profile(gun),v=Progress.get(s);
  const charging=relay.phase==='charging',inside=BZ.dist(p,relay)<=2.6;
- const objective=work?Regions.label(work.node)+' · '+Math.max(.1,work.duration-work.elapsed).toFixed(1)+' s':world.rescue?(world.rescue.found?'Ivo zum Bunker bringen':'Ivo am Notsignal finden'):world.contract.tracked?contractObjective():charging?(inside?'Halten · '+Math.ceil(8-relay.time)+' s':'Zurück in den Kreis'):world.gold?'Goldene Kiste öffnen':relay.phase==='claimed'?'Beute sichern':loot.cell?'Funkmast aktivieren':world.items.some(i=>i.type==='pack')?'Rucksack durchsuchen':'Energiezelle bergen';
+ const condition=Living.conditions(world.life),event=Living.marker(world);
+ const objective=work?Regions.label(work.node)+' · '+Math.max(.1,work.duration-work.elapsed).toFixed(1)+' s':world.rescue?(world.rescue.found?'Ivo zum Bunker bringen':'Ivo am Notsignal finden'):event?Living.label(event)+' · '+Math.ceil(event.left)+' s':world.contract.tracked?contractObjective():charging?(inside?'Halten · '+Math.ceil((relay.required||8)-relay.time)+' s':'Zurück in den Kreis'):world.gold?'Goldene Kiste öffnen':relay.phase==='claimed'?'Beute sichern':loot.cell?'Funkmast aktivieren':world.items.some(i=>i.type==='pack')?'Rucksack durchsuchen':'Energiezelle bergen';
  const fields={health:Math.ceil(p.hp)+'/'+max+' LP · STUFE '+s.level,metal:loot.metal,food:loot.food,bank:s.metal,
   zone:Progress.regions[world.region].name+' · '+(at?'Bunker':'Basis '+Math.round(BZ.dist(p,BZ.home)*4)+' m'),
-  goal:at?(world.rescue?.found?'Ivo sichern':carrying()||world.contract.done?'Beute sichern':s.level<7&&s.metal>=5*s.level?'Ausbau bereit':objective):objective,
+  goal:at?(world.rescue?.found?'Ivo sichern':carrying()||world.contract.done?'Beute sichern':s.level<7&&s.metal>=Hardship.costLevel(s.level)?'Ausbau bereit':objective):objective,
   reload:gun.reload?'Lädt '+gun.reload.toFixed(1)+' s':gun.ammo+' / '+(gun.reserve===null?'∞':gun.reserve),
   buffs:[loot.shield?'S '+Math.ceil(loot.shield):'',loot.ammo?'×2 · '+loot.ammo:'',loot.speed?'Turbo '+loot.speed:''].filter(Boolean).join('  '),
-  interact:rescue?'Ivo helfen · 1 Nahrung':work?'Berge…':node?(node.nodeType==='contract'?'Aktivieren':'Bergen · '+Regions.label(node)):!q?'':q.type==='relay'?'Aktivieren':q.type==='pack'?'Durchsuchen':Supply.ranks[q.tier]+' · Öffnen',
-  upgrade:(s.level===1?'Drohne':'Ausbau')+' · '+s.level*5};
- $('interact').hidden=!q&&!rescue&&!node&&!work;
- $('materials').textContent=resourceText(loot)+' · '+Math.ceil(Progress.weight(loot))+'/'+Progress.limit(v)+' kg';$('weaponHud').textContent=profile.name;
+  interact:rescue?'Ivo helfen · 1 Nahrung':social?(social.lifeType==='event'?'Funksignal · ':'Sprechen · ')+Living.label(social):work?'Berge…':node?(node.nodeType==='contract'?'Aktivieren':'Bergen · '+Regions.label(node)):!q?'':q.type==='relay'?'Aktivieren':q.type==='pack'?'Durchsuchen':Supply.ranks[q.tier]+' · Öffnen',
+  upgrade:(s.level===1?'Drohne':'Ausbau')+' · '+Hardship.costLevel(s.level)};
+ $('interact').hidden=!q&&!rescue&&!node&&!work&&!social;
+ $('worldClock').textContent=condition.time+' · '+condition.weatherLabel+(gun.threat>0?' · ALARM':''); $('worldClock').style.color=condition.night>.55?'#aabfff':'#fad69a';
+ $('radioHud').textContent=world.life.event&&!world.life.event.done?'Funk: '+Living.label(world.life.event)+' · '+Math.ceil(world.life.event.left)+' s':'';
+ $('materials').textContent=resourceText(loot)+' · '+Math.ceil(Progress.weight(loot))+'/'+(Progress.limit(v)+Living.perks(s).weight)+' kg';$('weaponHud').textContent=profile.name;
  $('weaponSwap').hidden=v.equip==='pistol';$('openLab').hidden=!at;
  $('staminaFill').style.width=(p.stamina/p.maxStamina*100)+'%';
+ $('hungerFill').style.width=p.hunger+'%';$('hungerLabel').textContent='Hunger '+Math.floor(100-p.hunger)+'%'+(p.treatment?' · Verband '+p.treatment.toFixed(1)+' s':'');$('hungerFill').style.background=p.hunger<25?'#fa8064':'#84b88a';
  $('metalLabel').textContent='Metall';$('foodLabel').textContent='Nahrung';$('bankLabel').textContent='Lager';
- $('interact').style.borderColor=node?(node.nodeType==='contract'?'#d8a2ff':Regions.nodeInfo[node.nodeType].color):q?Supply.colors[q.tier]||'#74f9db':'';
+ $('interact').style.borderColor=social?'#90dfbd':node?(node.nodeType==='contract'?'#d8a2ff':Regions.nodeInfo[node.nodeType].color):q?Supply.colors[q.tier]||'#74f9db':'';
  $('reload').style.color=gun.ammo<=3?'#ff955e':'#fff';
  for(let id in fields)if($(id).textContent!==String(fields[id]))$(id).textContent=fields[id];
- $('base').hidden=!at||!!q||rescue||!!node;$('upgrade').hidden=s.level>=7;
+ $('base').hidden=!at||!!q||rescue||!!node||!!social;$('upgrade').hidden=s.level>=7;
  if(t>expire&&$('msg').textContent)$('msg').textContent=''
 }
 function simulate(dt){
  if(engine.id!=='game')return;
  t+=dt;hit=Math.max(0,hit-dt);
+ const livingNotice=Living.step(world,p,dt);if(livingNotice){say(livingNotice,4);Score.cue('radio')}
+ const condition=Living.conditions(world.life);Score.weather?.(condition.weather);
  if(beam&&beam.until<t)beam=null;
  const x=joy[0]+(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0),
  y=joy[1]+(keys.KeyS||keys.ArrowDown?1:0)-(keys.KeyW||keys.ArrowUp?1:0);
- const excess=Math.max(0,Progress.weight(loot)-Progress.limit(Progress.get(s)));
+ const excess=Math.max(0,Progress.weight(loot)-Progress.limit(Progress.get(s))-Living.perks(s).weight);
  const sprint=(sprintOn||keys.ShiftLeft||keys.ShiftRight)&&p.stamina>0&&(x||y)&&!keys.Space&&fireId===null;
- if(sprint){p.stamina=Math.max(0,p.stamina-dt*(24+Math.min(18,excess*.3)));if(p.stamina===0){sprintOn=false;$('sprint').classList.remove('active')}}
- else p.stamina=Math.min(p.maxStamina,p.stamina+dt*15);
- foot+=Shelter.motion(p,x,y,dt,(actor,dx,dy)=>BZ.move(actor,dx,dy,world.walls),(sprint?4.7:3)*Math.max(.62,1-excess*.012));
- if(t-lastReveal>.22){Regions.reveal(world,p,Progress.hasTech(Progress.get(s),'optics'));lastReveal=t}
+ if(sprint){p.stamina=Math.max(0,p.stamina-dt*(24+Math.min(18,excess*.3))*condition.sprint);if(p.stamina===0){sprintOn=false;$('sprint').classList.remove('active')}}
+ else p.stamina=Math.min(p.maxStamina,p.stamina+dt*(p.hunger<25?7:15));
+ const moved=Shelter.motion(p,x,y,dt,(actor,dx,dy)=>BZ.move(actor,dx,dy,world.walls),(sprint?4.7:3)*Math.max(.62,1-excess*.012)*(p.hunger===0?.83:1)*(gun.reload>0?.78:fireId!==null||keys.Space||gun.delay>0?.69:1));foot+=moved;
+ if(!BZ.atHome(p)){p.hunger=Math.max(0,p.hunger-dt*(sprint?.60:.29));if(!p.hunger)p.hp-=dt*.9}
+ Hardship.advance(world,p,dt,moved>.002||gun.threat>0);
+
+ if(t-lastReveal>.22){Regions.reveal(world,p,Progress.hasTech(Progress.get(s),'optics'),condition.reveal);lastReveal=t}
  const result=Regions.advance(world,p,loot,dt,guns);if(result){say(result.message,3);if(result.complete)Score.cue('supply')}
  Shelter.escort(world,p,dt);
  if(foot>.955){Score.cue('step');foot=0}
@@ -246,16 +281,17 @@ function simulate(dt){
  if(warning==='warn'){Score.cue('warn');say('Roter Kreis · Ausweichen!',1.26)}
  if(warning==='hurt'){hit=.35;Score.cue('hurt')}
  if(warning==='evade')say('Ausgewichen',.6);
- if(world.relay.phase==='charging'&&!world.relay.reinforced&&world.relay.time>=3.98&&BZ.dist(p,world.relay)<=2.6)say('Verstärkung im Anmarsch',1.2);
+ if(world.relay.phase==='charging'&&!world.relay.reinforced&&world.relay.time>=(world.relay.required||8)/2-.02&&BZ.dist(p,world.relay)<=2.6)say('Verstärkung im Anmarsch',1.2);
  if(Supply.charge(world,p,dt)){Score.cue('build');say('Signal bestätigt · Goldene Kiste bereit')}
  Score.change(gun.threat||world.relay.phase==='charging'?'danger':'field');
+ treat(dt);
  if(p.hp<=0){
   if(s.level>=7&&drone?.save){
    drone.save=false;Object.assign(p,BZ.home,{hp:45,vx:0,vy:0});
    if(world.rescue?.found){world.rescue.found=false;world.rescue.x=12.45;world.rescue.y=5.55;world.rescue.trail=[];}
    drone.x=p.x;drone.y=p.y;drone.shot=null;drone.pick=null;beam=null;hit=0;
    say('Notrettung · Beute jetzt sichern!',4)
-  }else{seed++;reset();say('Gefallen · Beute verloren. Lager sicher.',3)}
+  }else{commit(Hardship.loss(s));seed++;reset();say('Gefallen · Beute verloren. Lager sicher.',3)}
   return
  }
  const lastShot=drone?.shot;
@@ -299,7 +335,7 @@ function hudInterior(){
  $('bar').style.width=p.hp/max*100+'%';$('bar').style.background='#77ead1';
  for(const id in status)if($(id).textContent!==String(status[id]))$(id).textContent=status[id];
  $('metalLabel').textContent='Metall';$('foodLabel').textContent='Nahrung';$('bankLabel').textContent='Bewohner';
- $('materials').textContent=resourceText(Progress.get(s).stock);$('openLab').hidden=false;$('weaponSwap').hidden=true;
+ $('worldClock').textContent='Unter Tage';$('hungerLabel').textContent='';$('radioHud').textContent='';$('materials').textContent=resourceText(Progress.get(s).stock);$('openLab').hidden=false;$('weaponSwap').hidden=true;
  $('interact').hidden=!q;$('interact').style.borderColor='#76dec9';$('base').hidden=true;
  if(t>expire&&$('msg').textContent)$('msg').textContent=''
 }
@@ -392,17 +428,50 @@ $('atlasOpen').onclick=openAtlas;$('atlasClose').onclick=closeCommand;
 function updateAtlas(){
  const def=Progress.regions[world.region],c=world.contract;
  $('atlasName').textContent=def.name;
- $('atlasInfo').textContent=def.size*4+' × '+def.size*4+' m · Gefahr '+def.risk+'/3\n'+contractObjective()+'\nVorräte: '+resourceText(loot)+'\nGrün: Bunker/Faser · Orange: Bauteile · Blau: Daten · Violett: Auftrag/Energie · Rot: Gegner';
+ $('atlasInfo').textContent=def.size*4+' × '+def.size*4+' m · Gefahr '+def.risk+'/3\n'+contractObjective()+'\nVorräte: '+resourceText(loot)+'\nGrün: Bunker/Faser · Orange: Bauteile · Blau: Daten · Violett: Auftrag/Energie · Rot: Gegner\nTürkis/Orange: Fraktionslager · Gelb: Funksignal';
+ const l=world.life,condition=Living.conditions(l);
+ $('atlasWorld').textContent='Erschöpfte Stellen: '+(world.nodes.filter(q=>q.depleted).length+Object.keys(world.hard.harvested).length)+' · Sicherer Rückweg ist wichtig\n'+condition.time+' · '+condition.weatherLabel+'\nNordwacht: Ruf '+Living.reputation(s,world,'wardens')+' · Händler: Ruf '+Living.reputation(s,world,'nomads')+(l.event&&!l.event.done?'\n'+Living.label(l.event)+' · '+Math.ceil(l.event.left)+' s':'\nKein aktives Funksignal');
+ $('trackEvent').hidden=!l.event||l.event.done||!!world.rescue; $('trackEvent').textContent=l.tracked?'Funksignal nicht mehr verfolgen':'Funksignal verfolgen';
  $('trackContract').textContent=c.tracked?'Funkauftrag verfolgen':'Regionsauftrag verfolgen';
  $('trackContract').hidden=!!world.rescue||c.done
 }
-$('trackContract').onclick=()=>{if(engine.id!=='atlas'||world.rescue)return;world.contract.tracked=!world.contract.tracked;updateAtlas();Score.cue('select')};
+$('trackContract').onclick=()=>{if(engine.id!=='atlas'||world.rescue)return;world.life.tracked=false;world.contract.tracked=!world.contract.tracked;updateAtlas();Score.cue('select')};
 function setLab(tab){if(engine.id!=='lab')return;labTab=tab;renderLab()}
+$('trackEvent').onclick=()=>{if(engine.id!=='atlas'||world.rescue||!world.life.event||world.life.event.done)return;world.life.tracked=!world.life.tracked;if(world.life.tracked)world.contract.tracked=false;updateAtlas();Score.cue('radio')};
+function openEncounter(q){
+ encounter=q;engine.go('encounter');showEncounter();Score.cue('select')
+}
+function showEncounter(message=''){
+ if(!encounter)return;
+ const d=Living.detail(world,s,encounter);
+ $('encounterTag').textContent=d.tag;$('encounterName').textContent=d.name;$('encounterDetail').textContent=d.desc;
+ $('encounterBag').textContent='Rucksack: '+loot.metal+' Metall · '+loot.food+' Nahrung · '+resourceText(loot);
+ $('encounterNotice').textContent=message;
+ encounterOptions=Living.offers(world,s,encounter);
+ for(let i=0;i<4;i++){
+  const el=$('encounterOption'+i),o=encounterOptions[i];el.hidden=!o;
+  if(!o)continue;
+  const used=world.life.offersUsed[o.key],locked=o.locked,afford=Living.can(loot,o.cost);
+  el.disabled=!!used||!!locked||!afford||!!encounter.done;
+  el.textContent=o.title+(o.intel||o.patron?'':'\n'+Living.costText(o.cost)+' → '+Living.costText(o.gain))+(used?' · Erledigt':locked?(o.active?' · Ausgewählt':o.patron&&world.life.patron?' · Bereits festgelegt':' · Ruf '+o.unlock+' benötigt'):!afford?' · Fehlende Vorräte':'')
+ }
+}
+function chooseEncounter(i){
+ if(engine.id!=='encounter'||!encounter||!encounterOptions[i])return;
+ const result=Living.act(world,p,s,loot,encounter,encounterOptions[i].key);
+ if(result.error){showEncounter(result.error);return}
+ Score.cue('supply');showEncounter(result.notice);
+ if(encounter.done){closeEncounter();say(result.notice,4)}
+}
+function closeEncounter(){if(engine.id==='encounter'){encounter=null;engine.go('game')}}
+$('encounterClose').onclick=closeEncounter;
+for(let i=0;i<4;i++)$('encounterOption'+i).onclick=()=>chooseEncounter(i);
 $('tabResearch').onclick=()=>setLab('research');$('tabArsenal').onclick=()=>setLab('arsenal');$('tabRegions').onclick=()=>setLab('regions');
 function renderLab(message=''){
  const v=Progress.get(s);
  $('labTitle').textContent=labTab==='research'?'Technologiebaum · '+v.tech.length+'/12':labTab==='arsenal'?'Werkstatt & Arsenal':'Expeditionsregionen';
  $('labStock').textContent='Lager: '+s.metal+' Metall · '+resourceText(v.stock);
+ $('resupplyBox').hidden=labTab!=='arsenal';$('resupplyInfo').textContent=Combat.profile(gun).name+' · Reserve '+gun.reserve+'/'+Hardship.reserveCap(gun)+' · 3 Metall + 1 Bauteil (diese Expedition)';$('resupply').disabled=!Hardship.refill(s,gun).next;
  $('labToast').textContent=message;
  for(const [id,tab] of [['tabResearch','research'],['tabArsenal','arsenal'],['tabRegions','regions']])$(id).className=labTab===tab?'chosen':'';
  $('techGrid').hidden=labTab!=='research';$('arsenalGrid').hidden=labTab!=='arsenal';$('regionGrid').hidden=labTab!=='regions';
@@ -441,17 +510,25 @@ function labAction(action,id){
  if(action==='travel'){seed++;reset()}
  Score.cue('build');renderLab(result.notice)
 }
+$('resupply').onclick=()=>{
+ if(engine.id!=='lab'||!inBunker&&!BZ.atHome(p))return;
+ const result=Hardship.refill(s,gun);
+ if(!result.next){renderLab(result.error);return}
+ if(!commit(result.next)){renderLab('Speichern fehlgeschlagen');return}
+ gun.reserve+=result.rounds;Score.cue('reload');renderLab('+'+result.rounds+' Reservemunition')
+};
 for(let i=0;i<Progress.tech.length;i++)$('tech'+i).onclick=()=>labAction('research',Progress.tech[i].id);
 for(let i=0;i<Progress.wids.length;i++)$('armAction'+i).onclick=()=>{
  const id=Progress.wids[i];labAction(Progress.get(s).owned.includes(id)?'equip':'craft',id)
 };
 for(let i=0;i<Progress.rids.length;i++)$('regionAction'+i).onclick=()=>labAction('travel',Progress.rids[i]);
 Score.setup();
-engine.load(['supply','cover','station','field','scout','raider','drone','modules','interior','residents','expedition','weapons','spread','carbine','needle','ion']);
+engine.load(['supply','cover','station','field','scout','raider','drone','modules','interior','residents','expedition','weapons','spread','carbine','needle','ion','living','travelers']);
 engine.register('title',{fps:30,draw:()=>titleScreen(engine,s,started)})
  .register('help',{fps:10,draw:()=>titleScreen(engine,s,started)})
  .register('game',{enter:()=>{started=true;hud()},update:simulate,draw:()=>{hud();renderGame()}})
  .register('loot',{fps:4,draw:renderGame})
+ .register('encounter',{fps:4,draw:renderGame})
  .register('lab',{fps:4,draw:()=>inBunker?drawShelter(inside,Shelter.get(s)):renderGame()})
  .register('atlas',{fps:10,draw:()=>drawAtlas(world,p,engine.clock)})
  .register('bunker',{enter:hudInterior,update:simulateInside,draw:()=>{hudInterior();drawShelter(inside,Shelter.get(s))}})
