@@ -1,8 +1,15 @@
-# BUNKER ZERO · 016 · Unter Beschuss
+# BUNKER ZERO · 017 · Bergung & Handel
 
 [Im Browser spielen](https://jonv577577-alt.github.io/bunker-zero/) · [Qualitätsstand](QUALITAET.md)
 
 BUNKER ZERO ist ein isometrisches Solo-Survivalspiel. Die eigene JavaScript-Engine verwaltet Szenen, den festen Simulationstakt von 60 Hz, das Laden der Grafik und die Auflösung des Canvas. Sie verwendet Canvas 2D und Web Audio im Browser. Die 3D-Modelle und Animationen werden vorab in Blender gerendert.
+
+## Bergung & Handel (017)
+
+- Elf eigene 2,5D-Blender-Modelle für Ressourcen, Verbrauchsgüter und Recycler. Beutekisten und Inventar zeigen Gegenstände als Bildkarten. Herstellungskosten im Labor zeigen Ressourcenbilder und Mengen.
+- In Kisten: ganze Stapel antippen oder Mengen mit +/− wählen, alles auf einmal mitnehmen, Extras direkt benutzen oder einpacken. Mitgenommene Extras beanspruchen Platz und Gewicht. Benutzen oder verwerfen im Rucksack; dauerhaft hergestellte Ausrüstung kann am Bunker direkt an-/abgelegt werden.
+- Nicht benutzte Extras beim Bunker sichern. Im ersten Untergeschoss befindet sich eine begehbare Recyclingstation, die Teile und vier Extratypen zu Metall verarbeitet. Bei Mara acht Warentypen kaufen/verkaufen und gesicherte Extras einpacken. Einzel- und bestätigte Sammelverarbeitung; Einkauf teurer als Verkauf. Eingepackte Lagerware ist ungesicherte Expeditionsbeute, Rücklagerung löst keinen neuen Expeditionsgewinn aus.
+- Alte Spielstände bleiben lesbar. Reproduzierbare Gegenstandsgrafik: `bash art/items.sh`. Noch kein Handel mit Waffen oder dauerhafter Kleidung, keine Cloud-Speicherung.
 
 ## Unter Beschuss (016)
 

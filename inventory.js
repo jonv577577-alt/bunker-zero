@@ -2,9 +2,11 @@
 // Optional schema-1 equipment; the existing bank and all old saves stay unchanged.
 (function(root){
  const BZ=root.BZ||require('./core'),P=root.Progress||require('./progression');
- const resources=['metal','food','fiber','parts','data','cell'];
- const labels={metal:'Metall',food:'Nahrung',fiber:'Faser',parts:'Bauteile',data:'Daten',cell:'Energiezellen'};
- const stack={metal:8,food:5,fiber:8,parts:4,data:6,cell:2};
+ const extras=['extraShield','extraSpeed','extraAmmo','extraKit'];
+ const resources=['metal','food','fiber','parts','data','cell',...extras];
+ const extraKey={shield:'extraShield',speed:'extraSpeed',ammo:'extraAmmo',kit:'extraKit'};
+ const labels={metal:'Metall',food:'Nahrung',fiber:'Faser',parts:'Bauteile',data:'Daten',cell:'Energiezellen',extraShield:'Panzerplatte',extraSpeed:'Schnellverschluss',extraAmmo:'Kernmunition',extraKit:'Traumapack'};
+ const stack={metal:8,food:5,fiber:8,parts:4,data:6,cell:2,extraShield:2,extraSpeed:2,extraAmmo:3,extraKit:2};
  const items={
   jacket:{name:'Gefütterte Feldjacke',slot:'armor',mass:2,protection:.23,cost:{metal:5,fiber:4},repair:{metal:2,fiber:1},detail:'23 % weniger LP-Schaden, 2 kg, nutzt sich ab.'},
   plate:{name:'Verstärkte Schutzweste',slot:'armor',mass:7,protection:.43,slow:.09,cost:{metal:15,fiber:6,parts:4},repair:{metal:4,parts:1},facility:['workshop',1],tech:'weave',detail:'43 % weniger LP-Schaden, 7 kg, Bewegung −9 %, verschleißt.'},
@@ -72,6 +74,43 @@
   }
   p.hp-=rest;return {hurt:rest,armor,shield}
  }
- const api={resources,labels,stack,items,ids,fresh,valid,get,clone,stats,capacity,usedSlots,fits,projected,canAdd,change,damage};
+ // Optional saved stash of usable salvage. Old saves have an empty stash.
+ const blankStash=()=>Object.fromEntries(extras.map(k=>[k,0]));
+ function stash(s){const v=s?.salvage;return v?.version===1&&extras.every(k=>Number.isSafeInteger(v[k])&&v[k]>=0)?Object.fromEntries(extras.map(k=>[k,v[k]])):blankStash()}
+ function deposit(s,bag){
+  if(!extras.some(k=>bag[k]))return s;
+  const out=stash(s);for(const k of extras){const n=bag[k]??0;if(!Number.isSafeInteger(n)||n<0||!Number.isSafeInteger(out[k]+n))throw Error('Lager voll');out[k]+=n}
+  return {...s,salvage:{version:1,...out}}
+ }
+ function useExtra(p,bag,key,level){
+  if(!extras.includes(key)||!(bag[key]>0))return false;
+  if(key==='extraKit'&&p.hp>=100+BZ.armor(level))return false;
+  if(key==='extraShield')bag.shield=(bag.shield||0)+20;
+  if(key==='extraSpeed')bag.speed=(bag.speed||0)+10;
+  if(key==='extraAmmo')bag.ammo=(bag.ammo||0)+6;
+  if(key==='extraKit')p.hp=Math.min(100+BZ.armor(level),p.hp+35);
+  bag[key]--;if(bag.bankExtras)bag.bankExtras[key]=Math.max(0,(bag.bankExtras[key]||0)-1);return true
+ }
+ const rates={parts:2,extraShield:2,extraSpeed:2,extraAmmo:2,extraKit:1};
+ // Recycling consumes saved stock in one validated transaction. No per-frame or reload income.
+ function recycle(s,key,n){
+  if(!BZ.valid(s)||!Object.hasOwn(rates,key)||!Number.isSafeInteger(n)||n<1)return {error:'Ungültige Auswahl'};
+  const out=stash(s),v=P.get(s),stock={...v.stock},amount=n*rates[key];
+  if(!Number.isSafeInteger(amount)||!Number.isSafeInteger(s.metal+amount))return {error:'Lager voll'};
+  if(key==='parts'){if(stock.parts<n)return {error:'Zu wenig im Lager'};stock.parts-=n}
+  else {if(out[key]<n)return {error:'Zu wenig im Lager'};out[key]-=n}
+  return {next:{...s,metal:s.metal+amount,progress:{...v,stock},salvage:{version:1,...out}},amount}
+ }
+ // No arbitrage: selling rates are lower than purchase rates.
+ const market={food:[1,3],fiber:[1,2],parts:[2,5],data:[2,4],extraShield:[2,5],extraSpeed:[2,5],extraAmmo:[2,5],extraKit:[1,4]};
+ function trade(s,key,n,mode){
+  if(!BZ.valid(s)||!Object.hasOwn(market,key)||!Number.isSafeInteger(n)||n<1||!['buy','sell'].includes(mode))return {error:'Ungültiger Handel'};
+  const out=stash(s),v=P.get(s),stock={...v.stock},buy=mode==='buy',cost=n*market[key][buy?1:0];
+  const old=key==='food'?s.food:extras.includes(key)?out[key]:stock[key],value=old+(buy?n:-n),metal=s.metal+(buy?-cost:cost);
+  if(!Number.isSafeInteger(cost)||!Number.isSafeInteger(value)||!Number.isSafeInteger(metal)||value<0||metal<0)return {error:'Nicht genug Vorräte oder Metall'};
+  let food=s.food;if(key==='food')food=value;else if(extras.includes(key))out[key]=value;else stock[key]=value;
+  return {next:{...s,food,metal,progress:{...v,stock},salvage:{version:1,...out}},amount:cost}
+ }
+ const api={extras,extraKey,stash,deposit,useExtra,rates,recycle,market,trade,resources,labels,stack,items,ids,fresh,valid,get,clone,stats,capacity,usedSlots,fits,projected,canAdd,change,damage};
  if(typeof module!=='undefined')module.exports=api;else root.Inventory=api
 })(globalThis);

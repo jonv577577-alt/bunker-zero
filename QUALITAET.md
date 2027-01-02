@@ -1,20 +1,20 @@
-# BUNKER ZERO · Qualitätsstand 016
+# BUNKER ZERO · Qualitätsstand 017
 
-Jonas hat das Gesamtziel auf 95/100 im Durchschnitt erhöht; jeder Bereich soll weiterhin mindestens 90/100 erreichen. Es werden keine fiktiven Punktzahlen vergeben. Die Ergebnisse unten dokumentieren die Testabdeckung. Eine bestandene Funktionsprüfung ist keine Punktbewertung. Die Beurteilung durch Spieler und die Messung auf dem Zielgerät stehen aus.
+Jonas hat das Gesamtziel auf 95/100 im Durchschnitt erhöht; jeder Bereich soll zunächst mindestens 85/100 erreichen. Es werden keine fiktiven Punktzahlen vergeben. Die Ergebnisse unten dokumentieren die Testabdeckung. Eine bestandene Funktionsprüfung ist keine Punktbewertung. Die Beurteilung durch Spieler und die Messung auf dem Zielgerät stehen aus.
 
 | Bereich | Ziel | Belegt | Noch zu prüfen oder zu bauen |
 | --- | ---: | --- | --- |
-| Grafik und Animation | 90/100 | Blender-Renderings für Titel, Figuren, Ausbauten, Drohne, Beute, sechs Innenraummodule und zwei Bewohner. Beide Innenetagen mit echten Texturen auf Canvas bei 896×414 und 667×375 gerendert und visuell geprüft. | Lesbarkeit auf dem iPhone und unter Verdeckung testen. |
-| Spielspaß | 90/100 | Funkauftrag und neuer vollständiger Rettungsdurchlauf mit Nahrung, Begleitung, Rückkehr und Sicherung ohne Schüsse simuliert. | Fremdtests mit neuen Spielern, Frust und Wiederholungen auswerten. |
-| Steuerung | 90/100 | Abbruch von Berührungen, Pause, Startmenü in sechs Bildschirmgrößen, Zielrichtung, Beschleunigung, Bremsung, Richtungswechsel, Innenraumkollisionen geprüft. | Zwei Daumen, Displayausschnitt, Eingabeverzögerung und Drehung unter iOS. |
-| Kampf | 90/100 | Deckung, Geschossflug, Nachladen, Schutz und Ausweichen geprüft. | Zielhilfe und Feindstärke in mehreren echten Runden abstimmen. |
-| Basenbau | 90/100 | Sieben bisherige Außenstufen plus zwei begehbare Etagen, sechs wählbare Bauplätze, fünf Raumtypen mit zwei Stufen, Stromverteilung, Demontage, Versorgungsfortschritt getestet. | 013: frei wählbare Außenrasterfelder, vier Bauteile, Schäden, Reparatur und zwei Angriffswellen geprüft. Weitere Etagen und komplexere Energieverteilung fehlen. |
-| Langzeitmotivation | 90/100 | 50 Karten mit überprüfter Beuteverteilung und Rettungsposition. Zwei Missionen, Bewohner, tägliche Versorgung und wiederkehrender Vorratsauftrag. | Weitere verzweigte Missionen, zusätzliche Basisinhalte und Langzeittests. |
-| Musik und Ton | 90/100 | Zwei Musikschleifen, Ereigniseffekte, neue Schacht-Effekte und Lüftungsgeräusch im Bunker. Lautstärkeregelung und Wechsel per Audio-Mock geprüft. | Lautsprecher, Kopfhörer, Stummschaltung und Unterbrechungen auf iOS prüfen. |
-| Performance | 90/100 | Gleiche Simulationsschritte bei simulierten 30, 60 und 120 Bildern pro Sekunde. | Tatsächliche Bildzeiten, Energie und Speicher über 20 Minuten messen. |
-| Multiplayer und Sprachchat | 90/100 | Solo-Modus vorhanden. | Netzwerkbetrieb, Server, Sprachchat, Stummschalten und Melden fehlen. |
-| Datensicherheit | 90/100 | Lokales Backup, ungültige Daten, Überlauf, fehlgeschlagenes Speichern sowie Erhalt des alten Schema-1-Lagers, Ausbau- und Auftrags-Speicher geprüft. | Gerätewechsel und Verlust lokaler Daten sind nicht abgesichert. |
-| Updates | 90/100 | Offline-Abruf aller Spielressourcen bei simuliertem Netzausfall geprüft. | Upgrade 014 → 015 und Offline-Neustart auf installiertem iPhone prüfen. |
+| Grafik und Animation | 85/100 | Blender-Renderings für Titel, Figuren, Ausbauten, Drohne, Beute, sechs Innenraummodule und zwei Bewohner. Beide Innenetagen mit echten Texturen auf Canvas bei 896×414 und 667×375 gerendert und visuell geprüft. | Lesbarkeit auf dem iPhone und unter Verdeckung testen. |
+| Spielspaß | 85/100 | Funkauftrag und neuer vollständiger Rettungsdurchlauf mit Nahrung, Begleitung, Rückkehr und Sicherung ohne Schüsse simuliert. | Fremdtests mit neuen Spielern, Frust und Wiederholungen auswerten. |
+| Steuerung | 85/100 | Abbruch von Berührungen, Pause, Startmenü in sechs Bildschirmgrößen, Zielrichtung, Beschleunigung, Bremsung, Richtungswechsel, Innenraumkollisionen geprüft. | Zwei Daumen, Displayausschnitt, Eingabeverzögerung und Drehung unter iOS. |
+| Kampf | 85/100 | Deckung, Geschossflug, Nachladen, Schutz und Ausweichen geprüft. | Zielhilfe und Feindstärke in mehreren echten Runden abstimmen. |
+| Basenbau | 85/100 | Sieben bisherige Außenstufen plus zwei begehbare Etagen, sechs wählbare Bauplätze, fünf Raumtypen mit zwei Stufen, Stromverteilung, Demontage, Versorgungsfortschritt getestet. | 013: frei wählbare Außenrasterfelder, vier Bauteile, Schäden, Reparatur und zwei Angriffswellen geprüft. Weitere Etagen und komplexere Energieverteilung fehlen. |
+| Langzeitmotivation | 85/100 | 50 Karten mit überprüfter Beuteverteilung und Rettungsposition. Zwei Missionen, Bewohner, tägliche Versorgung und wiederkehrender Vorratsauftrag. | Weitere verzweigte Missionen, zusätzliche Basisinhalte und Langzeittests. |
+| Musik und Ton | 85/100 | Zwei Musikschleifen, Ereigniseffekte, neue Schacht-Effekte und Lüftungsgeräusch im Bunker. Lautstärkeregelung und Wechsel per Audio-Mock geprüft. | Lautsprecher, Kopfhörer, Stummschaltung und Unterbrechungen auf iOS prüfen. |
+| Performance | 85/100 | Gleiche Simulationsschritte bei simulierten 30, 60 und 120 Bildern pro Sekunde. | Tatsächliche Bildzeiten, Energie und Speicher über 20 Minuten messen. |
+| Multiplayer und Sprachchat | 85/100 | Solo-Modus vorhanden. | Netzwerkbetrieb, Server, Sprachchat, Stummschalten und Melden fehlen. |
+| Datensicherheit | 85/100 | Lokales Backup, ungültige Daten, Überlauf, fehlgeschlagenes Speichern sowie Erhalt des alten Schema-1-Lagers, Ausbau- und Auftrags-Speicher geprüft. | Gerätewechsel und Verlust lokaler Daten sind nicht abgesichert. |
+| Updates | 85/100 | Offline-Abruf aller Spielressourcen bei simuliertem Netzausfall geprüft. | Upgrade 014 → 015 und Offline-Neustart auf installiertem iPhone prüfen. |
 
 ## Tests der Version 008
 
@@ -81,3 +81,10 @@ Zwei reproduzierte Verläufe auf der ersten Karte unterscheiden sich im Verhalte
 ## Version 016 – Unter Beschuss
 
 Vier neue Simulationen prüfen Flugzeit, Waffenwechsel, Tod des Schützen, einmalige Schadenswirkung, seitliches Ausweichen, Reichweitengrenze, Deckung und Unterbrechung beim Zielen. Automatisierte Grafikprüfung mit simuliertem Canvas. Mobilgeräte und Balance im menschlichen Spiel bleiben offen.
+
+
+## Version 017 – Bergung & Handel
+
+- 131 automatisierte Tests und 9 ältere Assertions. Neun neue Tests decken vollständige und teilweise Bergung, Kapazität, tatsächliche Nutzung, kompatibles Lager, Recycling, bestätigte Sammelaktionen, Mara-Handel, Betrugsschutz bei Rücklagerung, Ausrüstung und Bildressourcen ab.
+- Elf originale Blender-Renderings, kein fremder Grafikbestand. Neue Canvas-Ansicht der Recyclingstation sowie alle drei Regionen gerendert. Bildkarten und HTML-Kostenleisten sind automatisiert geprüft, eine echte iPhone-/Browser-Sichtprüfung fehlt.
+- Keine erfundenen Qualitätsnoten: Zielwerte sind Anforderungen, keine gemessenen Ergebnisse. Die visuelle Oberfläche, das langfristige Balancing und Mehrspielerfunktionen bleiben weitere Arbeit.

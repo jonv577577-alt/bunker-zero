@@ -6,6 +6,7 @@ let s=BZ.load(store),seed=47+s.runs,world,p,loot,beam=null,hit=0,dir=.4,t=0,paus
 let gun,guns={},sprintOn=false,lastReveal=-1,labTab='research',aimStick=null,origin=null,opened=null,foot=0;
 let encounter=null,encounterOptions=[];
 let inBunker=false,inside=null,panelTarget=null,panelActions=[],bunkerFoot=0;
+let salvageMode="recycle",salvagePending=null;
 let fortCell=40,fortType='wall',lootSelection={},bagPending=null,lastGearWrite=-100;
 let keys={},joy=[0,0],stickId=null,fireId=null,expire=0;
 function say(message,seconds=2.2){$('msg').textContent=message;expire=t+seconds}
@@ -13,7 +14,7 @@ if(Fortify.get(s).active){try{const recovered=Fortify.interrupted(s);BZ.save(sto
 function reset(){
   const v=Progress.get(s),stamina=Progress.hasTech(v,'stamina')?150:100;
   p={...BZ.home,hp:100+BZ.armor(s.level),vx:0,vy:0,stamina,maxStamina:stamina,hunger:100,treatment:0,stagger:0,kit:Inventory.clone(Inventory.get(s)),kitDirty:false};
-  loot={metal:0,food:0,cell:0,shield:0,ammo:0,speed:0,fiber:0,parts:0,data:0};
+  loot={metal:0,food:0,cell:0,shield:0,ammo:0,speed:0,fiber:0,parts:0,data:0,bankExtras:{}};
   guns={pistol:Combat.make('pistol',Progress.hasTech(v,'ammo'))};if(v.equip!=='pistol')guns[v.equip]=Combat.make(v.equip,Progress.hasTech(v,'ammo'));gun=guns[v.equip];
   world=Regions.create(seed,v.region);for(const cell of v.explored[v.region])world.visited.add(cell);Supply.prepare(world,seed);const sites=world.items.map(o=>({x:o.x,y:o.y}));Hardship.prepare(world,s);Living.create(world,seed,s);encounter=null;
   if(world.region==='north')Shelter.prepareRescue(world,Shelter.get(s));
@@ -40,9 +41,15 @@ function secure(){
   if(world.fort?.warning<=0&&Fortify.available(s,world,p)){startRaid(true);return}
   const rescued=Shelter.ready(world,p);
   if(world.rescue?.found&&!rescued)return say('Warte, bis Ivo den Bunker erreicht hat.');
-  if(!(loot.metal||loot.food||loot.fiber||loot.parts||loot.data)&&!rescued&&!world.contract.done&&!Living.pending(world)&&!Hardship.pending(world))return say('Sammle zuerst Beute oder Rohstoffe.');
+  const expedition=loot.metal||loot.food||loot.fiber||loot.parts||loot.data||Inventory.extras.some(k=>(loot[k]||0)>(loot.bankExtras[k]||0))||rescued||world.contract.done||Living.pending(world)||Hardship.pending(world);
+  if(!expedition){
+    if(!Inventory.extras.some(k=>loot[k]))return say('Sammle zuerst Beute oder Rohstoffe.');
+    let returned;try{returned=Inventory.deposit(s,loot)}catch{return say('Lager voll. Beute bleibt erhalten.')}
+    if(commit(returned)){for(const k of Inventory.extras)loot[k]=0;loot.bankExtras={};say('Gegenstände zurück im Lager.')}
+    return
+  }
   let next;
-  try{next=Hardship.secure(Living.secure(Progress.secure(Shelter.settle(BZ.extract(warningSnapshot(s),loot),rescued),loot,world),world),world)}catch{return say('Lager voll. Beute bleibt erhalten.')}
+  try{next=Inventory.deposit(Hardship.secure(Living.secure(Progress.secure(Shelter.settle(BZ.extract(warningSnapshot(s),loot),rescued),loot,world),world),world),loot)}catch{return say('Lager voll. Beute bleibt erhalten.')}
   if(commit(next)){
     say(rescued?'Ivo gerettet · Er lebt jetzt im Bunker.':world.contract.done?'Auftrag und Rohstoffe gesichert · Forschung verfügbar':'Gesichert · '+loot.metal+' Metall · '+loot.food+' Nahrung · '+resourceText(loot));
     Score.cue('secure');seed++;reset()
@@ -144,17 +151,21 @@ function renderLoot(message=''){
  const projected=Inventory.projected(loot,lootSelection),lim=world.inventory,fit=Inventory.fits(projected,lim),has=Object.values(lootSelection).some(Boolean);
  $('finds').textContent='Rucksack: '+Progress.weight(projected).toFixed(1)+' / '+lim.kg.toFixed(1)+' kg · '+Inventory.usedSlots(projected)+' / '+lim.slots+' Plätze';
  for(const [i,k] of ['metal','food','cell'].entries()){
-  $('findItem'+i).textContent=Inventory.labels[k]+' · '+lootSelection[k]+' / '+q[k];
+  $('findItem'+i).textContent=Inventory.labels[k]+'  '+lootSelection[k]+'/'+q[k];
   $('findMinus'+i).disabled=lootSelection[k]===0;$('findPlus'+i).disabled=lootSelection[k]>=q[k]||!Inventory.canAdd(loot,{...lootSelection,[k]:lootSelection[k]+1},lim)
  }
- const [name,detail]=Supply.gear[q.mod];
+ const [name,detail]=Supply.gear[q.mod],extra=Inventory.extraKey[q.mod];
+ $('extraArt').src='./items/'+extra+'.webp';$('extraCard').hidden=q.modUsed;
  $('effect').textContent=q.modUsed?'Extra bereits entnommen':name+' · '+detail;
  $('equip').hidden=q.modUsed;$('scrap').hidden=q.modUsed;
- $('equip').textContent='Extra nutzen + Auswahl';$('scrap').textContent='Extra zerlegen + '+q.scrap+' M';
- $('equip').disabled=!fit;$('scrap').disabled=!Inventory.canAdd(loot,{...lootSelection,metal:lootSelection.metal+q.scrap},lim);
- $('takeOnly').disabled=!fit||!has;$('lootNotice').textContent=message||(!fit?'Rucksack voll':'Nicht ausgewählte Vorräte bleiben für diese Expedition am Fundort.');
+ $('equip').textContent='Nutzen + Auswahl';$('scrap').textContent='Einpacken + Auswahl';
+ $('equip').disabled=!fit;$('scrap').disabled=!Inventory.canAdd(loot,{...lootSelection,[extra]:1},lim);
+ const all={metal:q.metal,food:q.food,cell:q.cell};if(!q.modUsed)all[extra]=1;
+ $('takeAll').disabled=!Object.values(all).some(Boolean)||!Inventory.canAdd(loot,all,lim);
+ $('takeOnly').disabled=!fit||!has;$('lootNotice').textContent=message||(!fit?'Rucksack voll':'Tippe einen Stapel zur Auswahl an.');
 }
 for(const [i,k] of ['metal','food','cell'].entries()){
+ $('findItem'+i).onclick=()=>{if(engine.id!=='loot'||!opened)return;if(lootSelection[k])lootSelection[k]=0;else while(lootSelection[k]<opened[k]&&Inventory.canAdd(loot,{...lootSelection,[k]:lootSelection[k]+1},world.inventory))lootSelection[k]++;renderLoot()};
  $('findMinus'+i).onclick=()=>{if(engine.id==='loot'&&lootSelection[k]>0){lootSelection[k]--;renderLoot()}};
  $('findPlus'+i).onclick=()=>{if(engine.id==='loot'&&opened&&lootSelection[k]<opened[k]&&Inventory.canAdd(loot,{...lootSelection,[k]:lootSelection[k]+1},world.inventory)){lootSelection[k]++;renderLoot()}};
 }
@@ -168,7 +179,7 @@ function finish(choice){
 }
 function loadGun(){if(engine.id!=='game')return;if(Combat.reload(gun))Score.cue('reload');else if(gun.reserve===0)say('Keine Reservemunition')}
 $('reload').onclick=loadGun;$('interact').onclick=interact;
-$('takeOnly').onclick=()=>finish('take');$('equip').onclick=()=>finish('use');$('scrap').onclick=()=>finish('scrap');$('dismiss').onclick=()=>finish(null);
+$('takeOnly').onclick=()=>finish('take');$('equip').onclick=()=>finish('use');$('scrap').onclick=()=>finish('carry');$('takeAll').onclick=()=>{if(engine.id!=='loot'||!opened||$('takeAll').disabled)return;lootSelection={metal:opened.metal,food:opened.food,cell:opened.cell};finish(opened.modUsed?'take':'carry')};$('dismiss').onclick=()=>finish(null);
 function releaseStick(){stickId=null;joy=[0,0];$('knob').style.transform='none'}
 function releaseFire(){fireId=null;aimStick=null;origin=null;$('aimdot').hidden=true;$('fire').classList.remove('active')}
 function releaseAll(){keys={};releaseStick();releaseFire();if(p)p.vx=p.vy=0;if(inside)inside.player.vx=inside.player.vy=0;sprintOn=false;$('sprint').classList.remove('active')}
@@ -186,7 +197,7 @@ function showInfo(help){
 }
 engine.onChange=id=>{
  releaseAll();paused=id!=='game'&&id!=='bunker';
- $('inventoryPanel').hidden=id!=='inventory';$('fortPanel').hidden=id!=='fortPanel';$('spoils').hidden=id!=='loot';$('shelterPanel').hidden=id!=='bunkerPanel';$('labPanel').hidden=id!=='lab';$('atlasPanel').hidden=id!=='atlas';$('encounterPanel').hidden=id!=='encounter';
+ $('salvagePanel').hidden=id!=='salvage';$('inventoryPanel').hidden=id!=='inventory';$('fortPanel').hidden=id!=='fortPanel';$('spoils').hidden=id!=='loot';$('shelterPanel').hidden=id!=='bunkerPanel';$('labPanel').hidden=id!=='lab';$('atlasPanel').hidden=id!=='atlas';$('encounterPanel').hidden=id!=='encounter';
  Score.change(id==='game'?'field':id==='title'?'menu':(id==='bunker'||id==='bunkerPanel')?'bunker':'low');
  $('start').hidden=id!=='title';$('session').hidden=paused;
  for(const id of ['fire','reload','med','eat','sprint','weaponHud','staminaTrack','hungerTrack'])$(id).hidden=inBunker;
@@ -205,7 +216,7 @@ window.addEventListener('blur',loseFocus);
 document.addEventListener('visibilitychange',()=>{if(document.hidden)loseFocus()});
 window.addEventListener('keydown',e=>{
  if(e.code==='Escape'&&!e.repeat){
-  if(engine.id==='fortPanel')closeFort();else if(engine.id==='lab'||engine.id==='atlas')closeCommand();else if(engine.id==='bunkerPanel')closeInterior();else if(engine.id==='loot')finish(null);else if(engine.id==='inventory')closeInventory();else if(engine.id==='encounter')closeEncounter();else if(engine.id==='help')engine.go('title');
+  if(engine.id==='salvage')closeSalvage();else if(engine.id==='fortPanel')closeFort();else if(engine.id==='lab'||engine.id==='atlas')closeCommand();else if(engine.id==='bunkerPanel')closeInterior();else if(engine.id==='loot')finish(null);else if(engine.id==='inventory')closeInventory();else if(engine.id==='encounter')closeEncounter();else if(engine.id==='help')engine.go('title');
   else pause(!paused);
   return
  }
@@ -255,19 +266,33 @@ function renderInventory(){
  const armor=p.kit.equipped.armor;
  $('inventoryKit').textContent=armor?Inventory.items[armor].name+' · Zustand '+p.kit.owned[armor]+'%':'Keine dauerhafte Rüstung ausgerüstet';
  for(const [i,k] of Inventory.resources.entries()){
-  const amount=loot[k]||0;$('bagItem'+i).textContent=Inventory.labels[k]+' · '+amount+' ('+Math.ceil(amount/Inventory.stack[k])+' Plätze)';
-  $('bagDrop'+i).disabled=!amount;$('bagDrop'+i).textContent=bagPending===k?'Verwerfen bestätigen':'1 Stapel verwerfen';
+  const amount=loot[k]||0;$('bagItem'+i).textContent=Inventory.labels[k]+' ×'+amount;
+  $('bagCard'+i).hidden=Inventory.extras.includes(k)&&!amount;
+  $('bagUse'+i).hidden=!Inventory.extras.includes(k);$('bagUse'+i).disabled=!amount||(k==='extraKit'&&p.hp>=100+BZ.armor(s.level));
+  $('bagDrop'+i).disabled=!amount;$('bagDrop'+i).textContent=bagPending===k?'Verwerfen bestätigen':'Verwerfen';
+ }
+ for(const [i,id] of Inventory.ids.entries()){
+  const def=Inventory.items[id],owned=Object.hasOwn(p.kit.owned,id),equipped=p.kit.equipped[def.slot]===id;
+  $('bagGearLabel'+i).textContent=def.name+' · '+(equipped?'Ablegen':owned?'Anlegen':'Nicht vorhanden');
+  $('bagGear'+i).disabled=!owned||(!inBunker&&!BZ.atHome(p))
  }
  $('inventoryNotice').textContent=bagPending?'Verwerfen zerstört bis zu '+Inventory.stack[bagPending]+' Einheiten. Erneut drücken zum Bestätigen.':'Rohstoffe erst am Bunker sichern. Ausrüstung im Labor herstellen.';
 }
 $('bagOpen').onclick=openInventory;$('inventoryClose').onclick=closeInventory;
-for(const [i,k] of Inventory.resources.entries())$('bagDrop'+i).onclick=()=>{
+for(const [i,k] of Inventory.resources.entries()){$('bagUse'+i).onclick=()=>{if(engine.id==='inventory'&&Inventory.useExtra(p,loot,k,s.level)){bagPending=null;Score.cue('supply');renderInventory()}};
+ $('bagDrop'+i).onclick=()=>{
  if(engine.id!=='inventory'||!loot[k])return;
- if(bagPending===k){loot[k]=Math.max(0,loot[k]-Inventory.stack[k]);bagPending=null}else bagPending=k;
+ if(bagPending===k){const n=Math.min(loot[k],Inventory.stack[k]);loot[k]-=n;if(Inventory.extras.includes(k))loot.bankExtras[k]=Math.max(0,(loot.bankExtras[k]||0)-n);bagPending=null}else bagPending=k;
  renderInventory()
+};}
+for(const [i,id] of Inventory.ids.entries())$('bagGear'+i).onclick=()=>{
+ if(engine.id!=='inventory'||(!inBunker&&!BZ.atHome(p))||Fortify.locked(world))return;
+ const result=Inventory.change({...s,equipment:Inventory.clone(p.kit)},'equip',id);if(!result.next)return;
+ const kit=Inventory.get(result.next);if(!Inventory.fits(loot,Inventory.capacity(result.next,kit,Living.perks(s).weight))){$('inventoryNotice').textContent='Rucksack zu voll';return}
+ if(commit(result.next,true)){p.kit=Inventory.clone(kit);refreshKit();bagPending=null;renderInventory()}
 };
 function resourceText(v){return (v.fiber||0)+' F · '+(v.parts||0)+' B · '+(v.data||0)+' D'}
-function carrying(){return !!(loot.metal||loot.food||loot.fiber||loot.parts||loot.data||loot.cell||Living.pending(world)||Hardship.pending(world))}
+function carrying(){return !!(loot.metal||loot.food||loot.fiber||loot.parts||loot.data||loot.cell||Inventory.extras.some(k=>loot[k])||Living.pending(world)||Hardship.pending(world))}
 function switchGun(){
  if(engine.id!=='game')return;
  const v=Progress.get(s);if(v.equip==='pistol')return;
@@ -429,7 +454,7 @@ function hudInterior(){
  const status={health:Math.ceil(p.hp)+'/'+max+' LP · MORAL '+h.morale+'%',metal:s.metal,food:s.food,bank:a.people,
   zone:'Bunker · E'+(inside.floor+1)+' · '+Shelter.floors[inside.floor],goal:'Strom '+a.used+'/'+a.power+' · '+(h.mission==='search'?'Ivo finden':h.mission==='complete'?'Gemeinschaft versorgen':'Mara hat einen Auftrag'),
   buffs:'Ertrag: +'+a.food+' N · +'+a.metal+' M / Rückkehr',
-  interact:!q?'':q.kind==='npc'?'Sprechen · '+(q.id?'Ivo':'Mara'):q.kind==='exit'?'Nordwald betreten':q.kind==='terminal'?'Versorgungsbericht':q.kind==='stairs'?(inside.floor?'Ebene 1':h.expanded?'Ebene 2':'Tiefsektor öffnen'):h.rooms[q.slot]?'Raum verwalten':'Raum bauen'};
+  interact:!q?'':q.kind==='npc'?'Sprechen · '+(q.id?'Ivo':'Mara'):q.kind==='exit'?'Nordwald betreten':q.kind==='recycler'?'Recyceln':q.kind==='terminal'?'Versorgungsbericht':q.kind==='stairs'?(inside.floor?'Ebene 1':h.expanded?'Ebene 2':'Tiefsektor öffnen'):h.rooms[q.slot]?'Raum verwalten':'Raum bauen'};
  $('bar').style.width=p.hp/max*100+'%';$('bar').style.background='#77ead1';
  for(const id in status)if($(id).textContent!==String(status[id]))$(id).textContent=status[id];
  $('metalLabel').textContent='Metall';$('foodLabel').textContent='Nahrung';$('bankLabel').textContent='Bewohner';
@@ -440,6 +465,7 @@ function hudInterior(){
 function useInterior(){
  const h=Shelter.get(s),q=Shelter.nearby(inside,h);if(!q)return;
  if(q.kind==='exit')return leaveBunker();
+ if(q.kind==='recycler')return openSalvage('recycle');
  if(q.kind==='stairs'&&(inside.floor||h.expanded)){
   inside=Shelter.create(h,inside.floor?0:1);inside.player.x=10;inside.player.y=6.25;
   Score.cue('hatch');hudInterior();return
@@ -488,6 +514,7 @@ function showInteriorPanel(){
   }
  }
  $('shelterTag').textContent=tag;$('shelterHeading').textContent=heading;$('shelterDetail').textContent=detail;$('shelterError').textContent='';
+ $('marketOpen').hidden=q.kind!=='npc'||q.id!==0;
  panelActions=actions;
  for(let i=0;i<5;i++){
   const el=$('roomChoice'+i),item=actions[i];el.hidden=!item;el.disabled=!!item?.disabled;el.textContent=item?.label||''
@@ -509,6 +536,53 @@ function roomAction(i){
 }
 for(let i=0;i<5;i++)$('roomChoice'+i).onclick=()=>roomAction(i);
 // Research and equipment are only accessible in the protected area.
+const marketKeys=Object.keys(Inventory.market);
+function openSalvage(mode){
+ if(!inBunker||Fortify.locked(world))return;
+ if(mode==='recycle'&&(engine.id!=='bunker'||Shelter.nearby(inside,Shelter.get(s))?.kind!=='recycler'))return;
+ if(mode==='market'&&(engine.id!=='bunkerPanel'||panelTarget?.kind!=='npc'||panelTarget.id!==0))return;
+ salvageMode=mode;salvagePending=null;engine.go('salvage');renderSalvage()
+}
+function closeSalvage(){if(engine.id==='salvage'){panelTarget=null;panelActions=[];engine.go('bunker')}}
+$('salvageClose').onclick=closeSalvage;$('marketOpen').onclick=()=>openSalvage('market');
+function renderSalvage(message=''){
+ const stash=Inventory.stash(s),stock=Progress.get(s).stock,market=salvageMode==='market';
+ $('salvageTitle').textContent=market?'Mara · Handel':'Recyclingstation';
+ $('salvageStock').textContent='Lager · '+s.metal+' Metall';
+ $('salvageNotice').textContent=message||'Waren aus deinem gesicherten Lager.';
+ for(const [i,k] of marketKeys.entries()){
+  const value=k==='food'?s.food:Inventory.extras.includes(k)?stash[k]:stock[k],rate=Inventory.rates[k];
+  $('tradeCard'+i).hidden=!market&&!rate;
+  $('tradeName'+i).textContent=Inventory.labels[k]+' ×'+value;
+  $('tradePrice'+i).textContent=(market?'Verkauf / Kauf: '+Inventory.market[k].join(' / '):rate+' pro Stück')+' Metall';
+  $('tradeSell'+i).textContent=market?'Verkaufen':'Recyceln';$('tradeSell'+i).disabled=!value||(!market&&!rate);
+  $('tradeAll'+i).hidden=!market&&!rate;$('tradeAll'+i).disabled=!value||(!market&&!rate);$('tradeAll'+i).textContent=salvagePending===i?'Bestätigen ×'+value:'Alle ×'+value;
+  $('tradeBuy'+i).hidden=!market;$('tradeBuy'+i).textContent='Kaufen';$('tradeBuy'+i).disabled=s.metal<Inventory.market[k][1];
+  $('tradePack'+i).hidden=!market||!Inventory.extras.includes(k);$('tradePack'+i).disabled=!value||!Inventory.canAdd(loot,{[k]:1},world.inventory)
+ }
+}
+function salvageAction(i,action){
+ if(engine.id!=='salvage'||!inBunker||Fortify.locked(world))return;
+ const k=marketKeys[i];if(!k)return;let r,n=1;
+ if(action==='all'){if(salvagePending!==i){salvagePending=i;return renderSalvage('Alle '+Inventory.labels[k]+' verarbeiten? Erneut bestätigen.')}n=k==='food'?s.food:Inventory.extras.includes(k)?Inventory.stash(s)[k]:Progress.get(s).stock[k];action='sell'}
+ salvagePending=null;
+ if(action==='pack'){
+  if(salvageMode!=='market'||!Inventory.extras.includes(k)||!Inventory.canAdd(loot,{[k]:1},world.inventory))return;
+  const out=Inventory.stash(s);if(!out[k])return;out[k]--;
+  if(commit({...s,salvage:{version:1,...out}})){loot[k]=(loot[k]||0)+1;loot.bankExtras[k]=(loot.bankExtras[k]||0)+1;renderSalvage('Im Rucksack')}
+  return
+ }
+ if(salvageMode==='recycle'){if(action!=='sell')return;r=Inventory.recycle(s,k,n)}
+ else r=Inventory.trade(s,k,n,action);
+ if(!r.next)return renderSalvage(r.error);
+ if(commit(r.next)){Score.cue('build');renderSalvage(action==='buy'?'Gekauft · −'+r.amount+' Metall':'Verarbeitet · +'+r.amount+' Metall')}
+}
+for(const [i,k] of marketKeys.entries()){
+ $('tradeAll'+i).onclick=()=>salvageAction(i,'all');$('tradeSell'+i).onclick=()=>salvageAction(i,'sell');$('tradeBuy'+i).onclick=()=>salvageAction(i,'buy');$('tradePack'+i).onclick=()=>salvageAction(i,'pack')
+}
+function costArt(el,cost){
+ el.innerHTML=Object.entries(cost||{}).map(([key,n])=>'<span><img alt="'+Inventory.labels[key]+'" src="./items/'+key+'.webp">'+n+'</span>').join('')
+}
 function openLab(){
  if(Fortify.locked(world)||engine.id!=='bunker'&&(engine.id!=='game'||!BZ.atHome(p)))return;
  labTab='research';engine.go('lab');renderLab();Score.cue('select')
@@ -576,16 +650,18 @@ function renderLab(message=''){
  for(let i=0;i<Progress.tech.length;i++){
   const n=Progress.tech[i],status=Progress.researchState(s,n),el=$('tech'+i);
   el.className=status;el.disabled=status==='locked'||status==='cost'||status==='done';
+  costArt($('techCost'+i),status==='done'?{}:n.cost);
   const need=n.req.map(k=>Progress.tech.find(t=>t.id===k).name).concat(n.contract?['Aschewerk-Auftrag']:[],n.facility?[Progress.facilityText(n.facility)]:[]);
-  el.textContent=(status==='done'?'✓ ':status==='locked'?'GESPERRT · ':'')+n.name+'\n'+n.desc+(status==='done'?'':'\n'+Progress.costText(n.cost))+(need.length?'\nVoraussetzung: '+need.join(', '):'')
+  el.textContent=(status==='done'?'✓ ':status==='locked'?'GESPERRT · ':'')+n.name+'\n'+n.desc+(need.length?'\nVoraussetzung: '+need.join(', '):'')
  }
  for(let i=0;i<Progress.wids.length;i++){
   const id=Progress.wids[i],w=Progress.weapons[id],owned=v.owned.includes(id),known=!w.unlock||v.tech.includes(w.unlock),facility=Progress.facilityReady(s,w.facility);
+  costArt($('armCost'+i),owned?{}:w.cost);
   $('armName'+i).textContent=w.name+' · '+w.role;
   $('armDetail'+i).textContent=w.description+'\nSchaden '+w.damage+(w.pellets>1?' × '+w.pellets:'')+' · Reichweite '+Math.round(w.range*4)+' m · Magazin '+w.mag+' · Reserve '+(w.reserve===null?'∞':w.reserve)+(w.facility?'\n'+Progress.facilityText(w.facility):'');
   const el=$('armAction'+i);
   el.disabled=owned?v.equip===id:!known||!facility||!Progress.affordable(s,w.cost);
-  el.textContent=owned?v.equip===id?'Ausgerüstet':'Ausrüsten':!known?'Bauplan fehlt':!facility?'Werkstatt fehlt / ohne Strom':'Herstellen · '+Progress.costText(w.cost)
+  el.textContent=owned?v.equip===id?'Ausgerüstet':'Ausrüsten':!known?'Bauplan fehlt':!facility?'Werkstatt fehlt / ohne Strom':'Herstellen'
  }
  for(let i=0;i<Progress.rids.length;i++){
   const id=Progress.rids[i],w=Progress.regions[id],known=!w.unlock||v.tech.includes(w.unlock),el=$('regionAction'+i);
@@ -599,11 +675,12 @@ function renderKit(){
  const v=p.kit;
  for(const [i,id] of Inventory.ids.entries()){
   const def=Inventory.items[id],owned=Object.hasOwn(v.owned,id),equipped=v.equipped[def.slot]===id;
+  costArt($('kitCost'+i),owned?(v.owned[id]<100?def.repair:{}):def.cost);
   $('kitName'+i).textContent=def.name+(equipped?' · AUSGERÜSTET':'');
   $('kitInfo'+i).textContent=def.detail+(owned&&def.protection?' Zustand '+v.owned[id]+'%':'')+(!owned&&def.tech?' · Forschung: '+Progress.tech.find(q=>q.id===def.tech).name:'')+(!owned&&def.facility?' · '+Progress.facilityText(def.facility):'');
-  $('kitAction'+i).textContent=owned?(equipped?'Ablegen':'Ausrüsten'):'Herstellen · '+Progress.costText(def.cost);
+  $('kitAction'+i).textContent=owned?(equipped?'Ablegen':'Ausrüsten'):'Herstellen';
   $('kitAction'+i).disabled=!owned&&!!Inventory.change({...s,equipment:v},'craft',id).error;
-  $('kitRepair'+i).hidden=!owned||!def.repair;$('kitRepair'+i).textContent=def.repair?'Reparieren +45% · '+Progress.costText(def.repair):'Reparieren';
+  $('kitRepair'+i).hidden=!owned||!def.repair;$('kitRepair'+i).textContent=def.repair?'Reparieren +45%':'Reparieren';
   $('kitRepair'+i).disabled=!!Inventory.change({...s,equipment:v},'repair',id).error
  }
 }
@@ -700,12 +777,13 @@ function startRaid(automatic=false){
 }
 $('raidStart').onclick=()=>startRaid(false);
 Score.setup();
-engine.load(['terrain','fortify','supply','cover','station','field','scout','raider','drone','modules','interior','residents','expedition','weapons','spread','carbine','needle','ion','living','travelers']);
+engine.load(['items/recycler','terrain','fortify','supply','cover','station','field','scout','raider','drone','modules','interior','residents','expedition','weapons','spread','carbine','needle','ion','living','travelers']);
 engine.register('title',{fps:30,draw:()=>titleScreen(engine,s,started)})
  .register('help',{fps:10,draw:()=>titleScreen(engine,s,started)})
  .register('game',{enter:()=>{started=true;hud()},update:simulate,draw:()=>{hud();renderGame()}})
  .register('fortPanel',{fps:4,draw:renderGame})
  .register('loot',{fps:4,draw:renderGame})
+ .register('salvage',{fps:4,draw:()=>drawShelter(inside,Shelter.get(s),Fortify.get(s).core)})
  .register('inventory',{fps:4,draw:()=>inBunker?drawShelter(inside,Shelter.get(s),Fortify.get(s).core):renderGame()})
  .register('encounter',{fps:4,draw:renderGame})
  .register('lab',{fps:4,draw:()=>inBunker?drawShelter(inside,Shelter.get(s),Fortify.get(s).core):renderGame()})

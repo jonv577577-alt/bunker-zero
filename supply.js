@@ -119,15 +119,17 @@ function take(w,p,loot,level,q,choice){
 function selected(w,p,loot,level,q,choice,amounts){
  const I=inventory();
  if(!q||!w.items.includes(q)||q.type==='relay'||nearest(w,p,level)!==q)return {error:'Fund nicht erreichbar'};
- if(!['use','scrap','take'].includes(choice))return {error:'Ungültige Auswahl'};
+ if(!['use','scrap','take','carry'].includes(choice))return {error:'Ungültige Auswahl'};
  if(choice!=='take'&&q.modUsed)return {error:'Extra bereits verwendet'};
  const picked={};for(const k of ['metal','food','cell']){
   const n=amounts[k]||0;if(!Number.isSafeInteger(n)||n<0||n>(q[k]||0))return {error:'Ungültige Menge'};picked[k]=n
  }
  const gain={...picked,metal:picked.metal+(choice==='scrap'?q.scrap:0)};
+ if(choice==='carry'){const id=I.extraKey[q.mod];if(!id)return {error:'Unbekannter Fund'};gain[id]=1}
  if(!Object.values(gain).some(Boolean)&&choice==='take')return {error:'Wähle zuerst Vorräte'};
  if(!I.canAdd(loot,gain,w.inventory))return {error:'Rucksack voll · Weniger auswählen'};
  for(const k of ['metal','food','cell']){loot[k]=(loot[k]||0)+gain[k];q[k]-=picked[k]}
+ if(choice==='carry'){const id=I.extraKey[q.mod];loot[id]=(loot[id]||0)+1}
  if(choice==='use'){
   if(q.mod==='shield')loot.shield+=20;
   if(q.mod==='ammo')loot.ammo+=6;

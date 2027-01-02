@@ -907,3 +907,61 @@ test('016 a damaging hit interrupts ranged windup and forces recovery',()=>{
  const run=crossfire();run('Combat.shoot(gun,p,world,loot,null);Combat.step(gun,p,world,.25,()=>{});tickShots(.1)');
  a.equal(run('marksman.aimAt'),null);a.ok(run('marksman.cool>0'));a.equal(run('world.incoming.length'),0)
 });
+
+test('017 take all carries an actual extra without applying it, and can use it from the bag',()=>{
+ const {run,el}=game();run('Object.assign(p,{x:10.7,y:7.1});interact()');a.equal(run('engine.id'),'loot');
+ const key=run('Inventory.extraKey[opened.mod]'),before=run('loot.shield+loot.speed+loot.ammo+p.hp');
+ a.equal(el.takeAll.disabled,false);el.takeAll.onclick();a.equal(run('loot.'+key),1);a.equal(run('loot.shield+loot.speed+loot.ammo+p.hp'),before);
+ if(key==='extraKit')run('p.hp=50');
+ el.bagOpen.onclick();el['bagUse'+inv.resources.indexOf(key)].onclick();a.equal(run('loot.'+key),0)
+});
+test('017 select a whole stack, leave the rest, and keep the extra in the chest',()=>{
+ const {run,el}=game();run('Object.assign(p,{x:10.7,y:7.1});interact()');const m=run('opened.metal');
+ el.findItem0.onclick();a.equal(run('lootSelection.metal'),0);el.findItem0.onclick();a.equal(run('lootSelection.metal'),m);
+ el.findItem0.onclick();el.takeOnly.onclick();a.equal(run('loot.metal'),0);a.equal(run('world.items.find(q=>q.x===10.7).modUsed'),undefined)
+});
+test('017 new optional salvage stash saves and restores, invalid or overflowing transactions reject',()=>{
+ const start={...zero,metal:10};a.deepEqual(inv.stash(start),{extraShield:0,extraSpeed:0,extraAmmo:0,extraKit:0});
+ const next=inv.deposit(start,{extraShield:3});a.equal(inv.stash(next).extraShield,3);a.equal(start.salvage,undefined);
+ const db=storage();b.save(db,next);a.equal(inv.stash(b.load(db)).extraShield,3);
+ a.ok(inv.recycle(next,'extraShield',4).error);a.ok(inv.recycle(next,'extraShield',-1).error);
+ a.ok(inv.recycle({...next,metal:max},'extraShield',1).error);a.ok(inv.trade(next,'extraAmmo',max,'buy').error);
+ a.equal(inv.stash(next).extraShield,3);
+ const result=inv.recycle(next,'extraShield',2);a.equal(result.next.metal,14);a.equal(inv.stash(result.next).extraShield,1)
+});
+test('017 extra consumes slots and weight; full bag refuses carry without claiming chest',()=>{
+ const {run,el}=game();run('loot.metal=45;Object.assign(p,{x:10.7,y:7.1});interact()');
+ a.equal(el.takeAll.disabled,true);a.equal(el.scrap.disabled,true);run('finish("carry")');a.equal(run('engine.id'),'loot');a.equal(run('opened.modUsed'),undefined);
+ a.equal(inv.usedSlots({extraAmmo:4}),2);a.ok(!inv.fits({metal:45,extraAmmo:1},{kg:45,slots:12}))
+});
+test('017 secure extras alone, walkable physical recycler and confirmed bulk recycle persists',()=>{
+ const {run,el,db}=game();
+ run('loot.extraShield=3;secure();enterBunker();Object.assign(inside.player,{x:Shelter.recycler.x,y:Shelter.recycler.y-1.2});useInterior()');
+ a.equal(run('engine.id'),'salvage');a.equal(inv.stash(b.load(db)).extraShield,3);
+ const metal=b.load(db).metal;el.tradeAll4.onclick();a.equal(b.load(db).metal,metal);
+ el.tradeAll4.onclick();a.equal(b.load(db).metal,metal+6);a.equal(inv.stash(b.load(db)).extraShield,0);
+ el.salvageClose.onclick();a.equal(run('engine.id'),'bunker');run('salvageAction(4,"sell")');a.equal(b.load(db).metal,metal+6)
+});
+test('017 Mara trade uses saved stock, has a spread, and lets you pack purchased goods',()=>{
+ const {run,el,db}=game();run('commit({...s,metal:12});enterBunker();Object.assign(inside.player,{x:inside.npcs[0].x,y:inside.npcs[0].y});useInterior()');a.equal(run('engine.id'),'bunkerPanel');a.equal(el.marketOpen.hidden,false);
+ el.marketOpen.onclick();a.equal(run('engine.id'),'salvage');el.tradeBuy4.onclick();a.equal(b.load(db).metal,7);a.equal(inv.stash(b.load(db)).extraShield,1);
+ el.tradeSell4.onclick();a.equal(b.load(db).metal,9);a.equal(inv.stash(b.load(db)).extraShield,0);
+ el.tradeBuy4.onclick();el.tradePack4.onclick();a.equal(inv.stash(b.load(db)).extraShield,0);a.equal(run('loot.extraShield'),1)
+});
+test('017 owned gear can be equipped from inventory at bunker and not remotely',()=>{
+ const {run,el,db}=game();run('commit(Inventory.change({...s,metal:20,progress:{...Progress.fresh(),stock:{fiber:10,parts:0,data:0}}},"craft","jacket").next);reset();openInventory()');
+ el.bagGear0.onclick();a.equal(b.load(db).equipment.equipped.armor,'jacket');
+ el.inventoryClose.onclick();run('p.x=14;openInventory()');a.equal(el.bagGear0.disabled,true);el.bagGear0.onclick();a.equal(b.load(db).equipment.equipped.armor,'jacket')
+});
+test('017 every item image and machine is bundled and displayed in HTML or canvas',()=>{
+ for(const id of [...inv.resources,'recycler']){
+  const path='items/'+id+'.webp',buf=fs.readFileSync(__dirname+'/'+path);a.equal(buf.toString('ascii',8,12),'WEBP');a.ok(read('sw.js').includes(path));
+  a.ok(id==='recycler'?read('shelter-render.js').includes('items/recycler'):read('index.html').includes(path))
+ }
+});
+test('017 returning merchant goods cannot create a new expedition or free production',()=>{
+ const {run,el,db}=game();run('commit({...s,metal:12});enterBunker();Object.assign(inside.player,{x:inside.npcs[0].x,y:inside.npcs[0].y});useInterior()');
+ el.marketOpen.onclick();el.tradeBuy4.onclick();el.tradePack4.onclick();const before=b.load(db);
+ el.salvageClose.onclick();run('leaveBunker();secure()');const after=b.load(db);
+ a.equal(after.runs,before.runs);a.equal(after.metal,before.metal);a.equal(inv.stash(after).extraShield,1);a.equal(run('loot.extraShield'),0)
+});

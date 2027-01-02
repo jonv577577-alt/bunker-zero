@@ -86,6 +86,7 @@ const drawShelter=(()=>{
    line('#d8ad67',.04,[...quad(q.x-1.17,q.y-1.17,2.34,2.34),pt(q.x-1.17,q.y-1.17)]);
    objects.push({...q,kind})
   }
+  if(!a.floor)objects.push({...Shelter.recycler,kind:"recycler"});
   for(const npc of a.npcs)objects.push({...npc,kind:'npc'});
   objects.push({...p,kind:'player'});
   objects.sort((a,b)=>a.x+a.y-b.x-b.y);
@@ -106,6 +107,8 @@ const drawShelter=(()=>{
    }else if(['exit','terminal','stairs'].includes(o.kind)){
     moduleImage(o.kind==='terminal'?2:5,0,0,2.75);
     light(0,-.36,.71,o.kind==='stairs'&&!h.expanded?'#f08d4133':'#78ffe33b')
+   }else if(o.kind==='recycler'){
+    oval('#08101599',0,.05,.7,.34);if(images['items/recycler'])g.drawImage(images['items/recycler'],-1.12,-1.67,2.24,2.24);else moduleImage(2,0,0,2.2)
    }else if(o.kind==='npc'){
     drawResident(g,images,o,a.clock,1.78);
     if(o.id===0&&h.mission==='available')light(0,-1.2,.36,'#ffbf6a66')
@@ -143,6 +146,7 @@ const drawShelter=(()=>{
   }
   tag(a.floor?'LEITSTAND':'AUSGANG',a.floor?'Versorgung':'Nordwald',Shelter.exit,'#93e4da',.97);
   tag(a.floor?'AUFSTIEG':'TIEFSEKTOR',a.floor?'Ebene 1':h.expanded?'Ebene 2':'VERSIEGELT',Shelter.stairs,h.expanded?'#93e4da':'#ffc17c',.97);
+  if(!a.floor)tag('RECYCLING','Metall gewinnen',Shelter.recycler,'#b9c6ad',.94,true);
   for(const n of a.npcs)tag(names[n.id],n.id?'TECHNIK':h.mission==='available'?'AUFTRAG':'VERSORGUNG',n,'#83dacd',1.33,true);
   for(const x of [1,5,9]){const xx=X(x,.15),yy=Y(x,.15)-1.04;light(xx,yy,1.8,a.floor?'#277fd82a':'#ffe6ad38');oval('#fff3bc',xx,yy,.12,.045)}
   g.restore()

@@ -95,7 +95,7 @@
   if(w.visited&&has(regions,w.region))v.explored[w.region]=[...new Set([...v.explored[w.region],...w.visited])].slice(0,625);
   return {...s,progress:v}
  }
- const weight=loot=>(loot.metal||0)+(loot.food||0)*.6+(loot.fiber||0)*.4+(loot.parts||0)*1.5+(loot.data||0)*.2+(loot.cell||0)*2;
+ const weight=loot=>(loot.metal||0)+(loot.food||0)*.6+(loot.fiber||0)*.4+(loot.parts||0)*1.5+(loot.data||0)*.2+(loot.cell||0)*2+(loot.extraShield||0)*1.2+(loot.extraSpeed||0)*.5+(loot.extraAmmo||0)*.7+(loot.extraKit||0)*.8;
  const limit=v=>45+(hasTech(v,'salvage')?20:0);
  const api={weight,limit,facilityReady,facilityText,materials,names,tech,weapons,regions,wids,rids,fresh,valid,get,hasTech,costText,affordable,researchState,change,secure};
  if(typeof module!=='undefined')module.exports=api;else root.Progress=api

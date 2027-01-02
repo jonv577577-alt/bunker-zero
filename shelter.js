@@ -85,12 +85,13 @@
  }
  const slots=[{x:2.2,y:2.2},{x:6,y:2.2},{x:9.8,y:2.2}];
  const exit={x:2,y:7.8},stairs={x:10,y:7.8};
+ const recycler={x:6,y:8.55};
  const spawn={x:2.1,y:6.25};
  function create(h,floor=0){
   return {floor,player:{...(floor?{x:10,y:6.25}:spawn),vx:0,vy:0,dir:0},clock:0,
    npcs:(floor?(h.mission==='complete'?[1]:[]):h.mission==='complete'&&!h.expanded?[0,1]:[0]).map(id=>({id,x:5+id*2.7,y:6.4,way:0,wait:2+id,dir:0,walk:false}))}
  }
- function obstacles(h,floor){return slots.filter((_,i)=>h.rooms[floor*3+i]).map(p=>({...p,r:.89})).concat([{...exit,r:.72},{...stairs,r:.72}])}
+ function obstacles(h,floor){return slots.filter((_,i)=>h.rooms[floor*3+i]).map(p=>({...p,r:.89})).concat([{...exit,r:.72},{...stairs,r:.72}],floor?[]:[{...recycler,r:.65}])}
  function free(p,walls){
   return p.x>.54&&p.x<11.46&&p.y>.54&&p.y<9.46&&walls.every(w=>BZ.dist(w,p)>w.r+.22)
  }
@@ -128,7 +129,7 @@
   }
  }
  function nearby(a,h){
-  const candidates=[{...stairs,kind:'stairs'},{...exit,kind:a.floor?'terminal':'exit'},...slots.map((p,i)=>({...p,kind:'slot',slot:a.floor*3+i})),...a.npcs.map(n=>({...n,kind:'npc'}))];
+  const candidates=[{...stairs,kind:'stairs'},{...exit,kind:a.floor?'terminal':'exit'},...slots.map((p,i)=>({...p,kind:'slot',slot:a.floor*3+i})),...a.npcs.map(n=>({...n,kind:'npc'})),...(a.floor?[]:[{...recycler,kind:'recycler'}])];
   return candidates.reduce((best,q)=>{
    const d=BZ.dist(a.player,q);return d<=1.65&&(!best||BZ.dist(a.player,best)>d)?q:best
   },null)
@@ -153,6 +154,6 @@
   r.walk=BZ.dist(r,{x:ox,y:oy})>.00001;r.dir=Math.atan2(dx+dy,dx-dy)
  }
  const ready=(w,p)=>!!w.rescue?.found&&BZ.atHome(p)&&BZ.dist(w.rescue,p)<2.2;
- const api={types,ids,floors,costFloor,fresh,valid,get,people,stats,change,settle,slots,exit,stairs,create,obstacles,free,move,motion,advance,nearby,prepareRescue,nearRescue,escort,ready};
+ const api={types,ids,floors,costFloor,fresh,valid,get,people,stats,change,settle,slots,exit,stairs,recycler,create,obstacles,free,move,motion,advance,nearby,prepareRescue,nearRescue,escort,ready};
  if(typeof module!=='undefined')module.exports=api;else root.Shelter=api
 })(globalThis);

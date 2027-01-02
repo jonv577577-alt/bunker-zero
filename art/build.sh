@@ -26,3 +26,5 @@ bash art/living.sh
 
 bash art/terrain.sh
 bash art/equipment.sh
+
+bash art/items.sh
