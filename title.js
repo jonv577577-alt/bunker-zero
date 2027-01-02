@@ -98,7 +98,7 @@ const titleScreen=(()=>{
    lastLayout=key
   }
   const bottom=Math.min(h-19,by+bh+Math.max(fs*2,23));
-  txt('SOLO     /     VERSION  009',x,bottom,Math.max(10,fs*.94),'#9cb7c8',700,'left',wide);
+  txt('SOLO     /     VERSION  010',x,bottom,Math.max(10,fs*.94),'#9cb7c8',700,'left',wide);
   g.restore()
  }
 })();

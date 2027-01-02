@@ -1,4 +1,4 @@
-# BUNKER ZERO · Qualitätsstand 009
+# BUNKER ZERO · Qualitätsstand 010
 
 Ziel sind mindestens 90 von 100 Punkten je Bereich. Die Ergebnisse unten dokumentieren die Testabdeckung. Eine bestandene Funktionsprüfung ist keine Punktbewertung. Die Beurteilung durch Spieler und die Messung auf dem Zielgerät stehen aus.
 
@@ -9,12 +9,12 @@ Ziel sind mindestens 90 von 100 Punkten je Bereich. Die Ergebnisse unten dokumen
 | Steuerung | 90/100 | Abbruch von Berührungen, Pause, Startmenü in sechs Bildschirmgrößen, Zielrichtung, Beschleunigung, Bremsung, Richtungswechsel, Innenraumkollisionen geprüft. | Zwei Daumen, Displayausschnitt, Eingabeverzögerung und Drehung unter iOS. |
 | Kampf | 90/100 | Deckung, Geschossflug, Nachladen, Schutz und Ausweichen geprüft. | Zielhilfe und Feindstärke in mehreren echten Runden abstimmen. |
 | Basenbau | 90/100 | Sieben bisherige Außenstufen plus zwei begehbare Etagen, sechs wählbare Bauplätze, fünf Raumtypen mit zwei Stufen, Stromverteilung, Demontage, Versorgungsfortschritt getestet. | Freies Platzieren außerhalb der sechs Bauplätze, Reparatur, Basisraids fehlen. |
-| Langzeitmotivation | 90/100 | 50 Karten mit überprüfter Beuteverteilung und Rettungsposition. Zwei Missionen, Bewohner, tägliche Versorgung und wiederkehrender Vorratsauftrag. | Weitere Regionen, mehr verzweigte Missionen, zusätzliche Basisinhalte. |
+| Langzeitmotivation | 90/100 | 50 Karten mit überprüfter Beuteverteilung und Rettungsposition. Zwei Missionen, Bewohner, tägliche Versorgung und wiederkehrender Vorratsauftrag. | Weitere verzweigte Missionen, zusätzliche Basisinhalte und Langzeittests. |
 | Musik und Ton | 90/100 | Zwei Musikschleifen, Ereigniseffekte, neue Schacht-Effekte und Lüftungsgeräusch im Bunker. Lautstärkeregelung und Wechsel per Audio-Mock geprüft. | Lautsprecher, Kopfhörer, Stummschaltung und Unterbrechungen auf iOS prüfen. |
 | Performance | 90/100 | Gleiche Simulationsschritte bei simulierten 30, 60 und 120 Bildern pro Sekunde. | Tatsächliche Bildzeiten, Energie und Speicher über 20 Minuten messen. |
 | Multiplayer und Sprachchat | 90/100 | Solo-Modus vorhanden. | Netzwerkbetrieb, Server, Sprachchat, Stummschalten und Melden fehlen. |
 | Datensicherheit | 90/100 | Lokales Backup, ungültige Daten, Überlauf, fehlgeschlagenes Speichern sowie Erhalt des alten Schema-1-Lagers, Ausbau- und Auftrags-Speicher geprüft. | Gerätewechsel und Verlust lokaler Daten sind nicht abgesichert. |
-| Updates | 90/100 | Offline-Abruf aller Spielressourcen bei simuliertem Netzausfall geprüft. | Upgrade 008 → 009 und Offline-Neustart auf installiertem iPhone prüfen. |
+| Updates | 90/100 | Offline-Abruf aller Spielressourcen bei simuliertem Netzausfall geprüft. | Upgrade 009 → 010 und Offline-Neustart auf installiertem iPhone prüfen. |
 
 ## Tests der Version 008
 
@@ -29,9 +29,17 @@ Zwei reproduzierte Verläufe auf der ersten Karte unterscheiden sich im Verhalte
 - Neue WebP-Atlanten mit Blender 4.3.2 gerendert. Beide Bunkeretagen mit echten Assets und Canvas-Implementierung außerhalb des Browsers in zwei Querformaten geprüft. NPC-Namensschild-Überlappungen bei der Sichtprüfung korrigiert.
 - Die Ausführungsumgebung enthält kein startfähiges Chromium-Binary (Startskript meldet fehlendes Programm); keine vollständige Browser-, Touch- oder iPhone-Geräteprüfung in dieser Umgebung. DOM-, Audio-, Service-Worker- und Eingabetests bleiben Simulationen. Keine Punktbewertungen ohne Spielerfeedback oder Messungen.
 
+## Tests der Version 010
+
+- 64 automatisierte Tests sowie 9 ältere Assertions bestanden, inklusive 13 neuer Prüfungen für Forschungskosten und Voraussetzungen, stromversorgte Räume, regionenübergreifende Fortschrittsschranken, Ressourcenbergung und Abbruch, Auftragskosten, Kartenspeicher, Waffenprofile, Distanzgegner, Labor, echte Joystick-Simulation und Cache.
+- Drei stabile, erweitere Regionen. Sämtliche Ressourcenstellen und Auftragsstationen sind in der Halbzellen-Navigationsprüfung erreichbar. Kollision mit und ohne Raumindex stichprobenartig identisch.
+- Neue originale Blender-Renderings: vier animierte Waffen-Atlanten (je 80 Frames), Waffenübersicht und neun Expeditionsobjekte. Alle drei Regionen und Karten mit echten Assets auf Canvas gerendert und betrachtet.
+- Bestehendes Spielstandschema bleibt unverändert; Forschung, Rüstung, Ressourcen, Arsenal und Kartengebiet ergänzen den optionalen Fortschritt. Keine Garantie gegen Löschung lokaler Browserdaten.
+- Keine vollständige iPhone-Geräteprüfung, keine Messung realer Dauerleistung und keine Spielerwertung. Multiplayer, Handel, freies Platzieren von Basiswänden und Basisraids sind nicht enthalten.
+
 ## Nächste Prüfungen / Erweiterungen
 
-1. Installation und Test des 009-Updates auf einem iPhone: Zweifingersteuerung, Raumdialoge, Leistung, Audio, Drehung und Flugmodus.
+1. Installation und Test des 010-Updates auf einem iPhone: Zweifingersteuerung, Raumdialoge, Leistung, Audio, Drehung und Flugmodus.
 2. Bunker-Bauteile für Türen, Barrikaden, Schäden und Reparatur, Basisverteidigung mit verschiedenen Gegnerwellen.
 3. Mehr Aufgaben in neuen Regionen, Handel und Bewohnerrollen. Kampf mit Rückstoß, Feindverhalten und Animationen verbessern.
 4. Multiplayer und Sprachchat benötigen Serverarchitektur und Sicherheitskonzept; fehlen weiterhin.

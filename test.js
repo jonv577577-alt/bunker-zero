@@ -81,13 +81,13 @@ test('PWA cache under a project subdirectory and simulated network loss',async()
  const cache={async addAll(files){for(let f of files)cached.set(key(f),read(key(f).slice(base.length)||'index.html'))},async match(r){return cached.get(key(r))}};
  vm.runInNewContext(read('sw.js'),{URL,Request,Promise,self:{location:new URL(base),addEventListener(k,f){events[k]=f}},caches:{open:async()=>cache},fetch(){throw Error('offline')}});
  events.install({waitUntil:p=>resp=p});await resp;
- for(let path of ['','index.html','game.js','render.js','core.js','manifest.webmanifest','icon-192.png','icon-512.png','scout.webp','raider.webp','station.webp','field.webp','drone.webp','modules.webp','supply.webp','cover.webp','wing.js','combat.js','title.js','engine.js','audio.js','supply.js','nord.mp3','raid.mp3','shelter.js','shelter-render.js','interior.webp','residents.webp','?home']){
+ for(let path of ['','index.html','game.js','render.js','core.js','manifest.webmanifest','icon-192.png','icon-512.png','scout.webp','raider.webp','station.webp','field.webp','drone.webp','modules.webp','supply.webp','cover.webp','wing.js','combat.js','title.js','engine.js','audio.js','supply.js','nord.mp3','raid.mp3','shelter.js','shelter-render.js','interior.webp','residents.webp','progression.js','regions.js','atlas.js','expedition.webp','weapons.webp','spread.webp','carbine.webp','needle.webp','ion.webp','?home']){
   events.fetch({request:{method:'GET',url:base+path,mode:path==='?home'?'navigate':'same-origin'},respondWith:p=>resp=p});
   a.equal(await resp,read(!path||path==='?home'?'index.html':path))
  }
 });
 test('Blender atlases have the required cell counts and pixel sizes',()=>{
- for(const [file,w,h] of [['scout',1600,1280],['raider',1600,1280],['station',544,544],['field',768,512],['modules',1344,896],['supply',768,512],['drone',768,384],['cover',1920,1080],['interior',768,512],['residents',480,320]]){
+ for(const [file,w,h] of [['scout',1600,1280],['raider',1600,1280],['station',544,544],['field',768,512],['modules',1344,896],['supply',768,512],['drone',768,384],['cover',1920,1080],['interior',768,512],['residents',480,320],['expedition',768,768],['weapons',1280,160],['spread',1600,1280],['carbine',1600,1280],['needle',1600,1280],['ion',1600,1280]]){
   const buf=fs.readFileSync(__dirname+'/'+file+'.webp');
   a.equal(buf.toString('ascii',8,16),'WEBPVP8X');
   a.equal(buf.readUIntLE(24,3)+1,w);a.equal(buf.readUIntLE(27,3)+1,h);
@@ -350,4 +350,120 @@ test('ventilation fades in only inside the bunker and follows the effects contro
  sound.change('bunker');a.ok(values[1]>.08);a.ok(values[2]>0);a.equal(values[3],0);
  sliders.fx.value=0;sliders.fx.oninput();a.equal(values[0],0);
  sound.change('field');a.equal(values[1],0)
+});
+const prog=require('./progression'),regions=require('./regions');
+const rich=()=>({...zero,metal:300,food:30,progress:{...prog.fresh(),stock:{fiber:50,parts:50,data:50}}});
+const change=(s,action,id)=>{const r=prog.change(s,action,id);a.ok(r.next,r.error);return r.next};
+test('010 legacy save unchanged, optional progression valid and persisted',()=>{
+ const db=storage();b.save(db,zero);a.deepEqual(b.load(db),zero);
+ let s=change(rich(),'research','salvage');b.save(db,s);
+ a.ok(prog.valid(b.load(db).progress));a.equal(b.load(db).metal,296);a.equal(prog.get(zero).equip,'pistol');
+ a.deepEqual(prog.get({...s,progress:{...s.progress,stock:{fiber:-1,parts:2,data:0}}}),prog.fresh());
+});
+test('010 prerequisites and costs, craft then equip, no duplicate spending',()=>{
+ let s=rich();a.ok(prog.change(s,'research','scatter').error);a.ok(prog.change(s,'craft','spread').error);
+ s=change(s,'research','ballistics');s=change(s,'research','scatter');a.equal(s.metal,289);a.equal(s.progress.stock.parts,47);
+ s=change(s,'craft','spread');a.equal(s.metal,281);a.equal(s.progress.stock.parts,45);
+ a.ok(prog.change(s,'craft','spread').error);a.ok(prog.change(s,'research','scatter').error);
+ s=change(s,'equip','spread');a.equal(s.progress.equip,'spread');a.equal(s.metal,281);
+});
+test('010 workshop must actually have power to unlock advanced weapons',()=>{
+ let s=change(rich(),'research','ballistics');
+ a.ok(prog.change(s,'research','repeater').error);s=shelter.change(s,'build',1,'workshop').next;
+ a.ok(prog.facilityReady(s,['workshop',1]));a.ok(!prog.facilityReady(s,['workshop',2]));
+ s=change(s,'research','repeater');s=shelter.change(s,'remove',0).next;
+ a.ok(!prog.facilityReady(s,['workshop',1]));a.ok(prog.change(s,'craft','carbine').error);
+ s=shelter.change(s,'build',0,'generator').next;s=shelter.change(s,'upgrade',1).next;
+ a.ok(prog.facilityReady(s,['workshop',2]));s=change(s,'craft','carbine');a.ok(s.progress.owned.includes('carbine'));
+});
+test('010 regions gated by research and successfully secured contract',()=>{
+ let s=rich();a.ok(prog.change(s,'travel','ash').error);
+ s=change(s,'research','scout');s=change(s,'travel','ash');s=change(s,'research','optics');
+ a.ok(prog.change(s,'research','signal').error);
+ s=prog.secure(s,{metal:12,parts:5,data:4},{region:'ash',contract:{done:true},visited:new Set(['2,3'])});
+ a.equal(s.progress.contracts.ash,1);a.equal(s.progress.stock.data,51);
+ s=change(s,'research','signal');s=change(s,'travel','rift');a.equal(s.progress.region,'rift');a.ok(prog.valid(s.progress));
+});
+test('010 stable extended geography, distinct biomes and clear resource and mission sites',()=>{
+ for(const id of prog.rids){
+  const w=regions.create(47,id),w2=regions.create(48,id);
+  a.equal(w.size,prog.regions[id].size);a.ok(w.size>34);a.ok(w.walls.length>100);a.ok(w.nodes.length>=40);
+  a.equal(w.walls.extent,w.size);
+  a.deepEqual(w.walls.map(q=>[q.x,q.y,q.kind]),w2.walls.map(q=>[q.x,q.y,q.kind]));
+  a.deepEqual(w.nodes.map(q=>[q.x,q.y,q.nodeType]),w2.nodes.map(q=>[q.x,q.y,q.nodeType]));
+  for(const q of [...w.nodes,...w.contract.steps,...w.enemies])a.ok(b.free(q,w.walls,.23));
+  const clone=w.walls.slice();clone.extent=w.size;
+  const rand=b.rng(319);
+  for(let i=0;i<200;i++){const p={x:rand()*w.size,y:rand()*w.size},q={x:p.x+rand()*5,y:p.y+rand()*5};a.equal(b.free(p,w.walls),b.free(p,clone));a.equal(b.clear(p,q,w.walls),b.clear(p,q,clone))}
+ }
+});
+test('010 resource collection cancels safely and cannot duplicate',()=>{
+ const w=regions.create(47),q=w.nodes[0],p={x:q.x,y:q.y},bag={fiber:0};
+ a.ok(regions.begin(w,p,q,bag,prog.fresh()).started);
+ a.match(regions.advance(w,{x:p.x+4,y:p.y},bag,3,{}).message,/abgebrochen/);a.equal(bag.fiber,0);
+ a.ok(regions.begin(w,p,q,bag,prog.fresh()).started);a.ok(regions.advance(w,p,bag,3,{}).complete);a.equal(bag.fiber,q.amount);
+ a.ok(regions.begin(w,p,q,bag,prog.fresh()).error);a.equal(bag.fiber,q.amount);
+});
+test('010 complete multi-step industrial contract consumes parts once and pays once',()=>{
+ const w=regions.create(47,'ash'),bag={parts:0,metal:0,data:0},q=w.contract.steps[0];
+ a.ok(regions.begin(w,q,q,bag,prog.fresh()).error);bag.parts=2;
+ for(const site of w.contract.steps){a.ok(regions.begin(w,site,site,bag,prog.fresh()).started);a.ok(regions.advance(w,site,bag,4,{}).complete)}
+ a.ok(w.contract.done);a.equal(regions.marker(w),null);a.equal(bag.parts,5);a.equal(bag.metal,12);a.equal(bag.data,4);
+ a.ok(regions.begin(w,q,q,bag,prog.fresh()).error);a.equal(bag.metal,12);
+});
+test('010 persisted map discovery, overflow rejected, carry upgrade',()=>{
+ const w=regions.create(47);regions.reveal(w,{x:52,y:52},true);let s=prog.secure(zero,{fiber:5,parts:3},w);
+ a.ok(prog.get(s).explored.north.includes('13,13'));a.equal(s.progress.stock.parts,3);
+ s=prog.secure(s,{},w);a.equal(s.progress.explored.north.length,w.visited.size);
+ a.throws(()=>prog.secure({...s,progress:{...s.progress,stock:{...s.progress.stock,parts:max}}},{parts:1},w));
+ a.equal(prog.limit(prog.fresh()),45);a.equal(prog.limit(change(rich(),'research','salvage').progress),65);
+ a.equal(prog.weight({metal:10,parts:2}),13)
+});
+test('010 weapon shot fan, reserve, long range and piercing',()=>{
+ const {run}=game();
+ run('world.walls=[];world.enemies=[];gun=Combat.make("spread");Combat.shoot(gun,p,world,loot,{x:1,y:0})');
+ a.equal(run('gun.bullets.length'),5);a.equal(run('gun.ammo'),4);a.ok(run('gun.bullets[0].dy!==gun.bullets[4].dy'));
+ run('gun.ammo=1;gun.reserve=2;Combat.reload(gun);Combat.step(gun,p,world,2,()=>{})');
+ a.equal(run('gun.ammo'),3);a.equal(run('gun.reserve'),0);a.equal(run('Combat.reload(gun)'),false);
+ run('world.enemies=[{x:18,y:8,hp:8,max:8}];gun=Combat.make("needle");Combat.shoot(gun,p,world,loot,null);Combat.step(gun,p,world,.3,()=>{})');
+ a.equal(run('world.enemies[0].hp'),4);
+ run('world.enemies=[{x:10,y:8,hp:8,max:8},{x:13,y:8,hp:8,max:8}];gun=Combat.make("ion");Combat.shoot(gun,p,world,loot,null);Combat.step(gun,p,world,.2,()=>{})');
+ a.equal(run('world.enemies[0].hp'),5);a.equal(run('world.enemies[1].hp'),5);
+});
+test('010 ranged opponent locks position, dodge and hit',()=>{
+ const {run}=game();run('world.walls=[];p.x=18;p.y=15;world.enemies=[{x:21,y:15,hp:4,max:4,variant:"shooter"}];Combat.enemies(gun,p,world,loot,.01,()=>{})');
+ a.ok(run('world.enemies[0].aimAt.x===18'));run('p.y+=1.5;Combat.enemies(gun,p,world,loot,1,()=>{})');a.equal(run('p.hp'),100);
+ run('world.enemies[0].cool=0;Combat.enemies(gun,p,world,loot,.01,()=>{});Combat.enemies(gun,p,world,loot,1,()=>{})');a.equal(run('p.hp'),83)
+});
+test('010 walk to near-home fiber node, gather, return and persist via actual controls',()=>{
+ const {run,el,db}=game();
+ const go=(x,y)=>run(`(()=>{const target={x:${x},y:${y}};for(let i=0;i<900&&BZ.dist(p,target)>.4;i++){
+  const dx=target.x-p.x,dy=target.y-p.y,k=Math.max(.001,Math.hypot(dx-dy,dx+dy));joy=[(dx-dy)/k,(dx+dy)/k];simulate(1/60)
+ }joy=[0,0];for(let i=0;i<12;i++)simulate(1/60);return BZ.dist(p,target)})()`);
+ const pos=JSON.parse(run('JSON.stringify(world.nodes[0])'));a.ok(go(pos.x,pos.y)<1);
+ el.interact.onclick();a.ok(run('!!world.work'));run('for(let i=0;i<120;i++)simulate(1/60)');
+ a.equal(run('loot.fiber'),pos.amount);a.ok(go(8,8)<1);run('secure()');
+ a.equal(b.load(db).progress.stock.fiber,pos.amount);a.equal(run('loot.fiber'),0);
+});
+test('010 lab UI transactions, atlas pauses simulation and travel preserves carried loot',()=>{
+ const {run,el,db}=game();
+ run('commit({...s,metal:100,progress:{...Progress.fresh(),stock:{fiber:10,parts:10,data:10}}})');
+ el.openLab.onclick();a.equal(run('engine.id'),'lab');el.tech9.onclick();a.ok(b.load(db).progress.tech.includes('scout'));
+ el.tabRegions.onclick();a.ok(!el.regionAction1.disabled);
+ run('loot.parts=1');el.regionAction1.onclick();a.equal(run('world.region'),'north');a.equal(run('loot.parts'),1);
+ run('loot.parts=0');el.regionAction1.onclick();a.equal(run('world.region'),'ash');a.equal(run('world.size'),78);
+ el.labClose.onclick();el.atlasOpen.onclick();a.equal(run('engine.id'),'atlas');const time=run('t');run('simulate(1)');a.equal(run('t'),time);el.atlasClose.onclick();
+ a.equal(run('engine.id'),'game');a.equal(b.load(db).progress.region,'ash')
+});
+test('010 all resource sites and mission stages reachable over half-cell navigation grid',()=>{
+ for(const id of prog.rids){
+  const w=regions.create(47,id),N=w.size*2,seen=new Uint8Array(N*N),queue=[],idx=(x,y)=>x+y*N;
+  const x=Math.round(b.home.x*2),y=Math.round(b.home.y*2);queue.push([x,y]);seen[idx(x,y)]=1;
+  for(let j=0;j<queue.length;j++){let [x,y]=queue[j];for(let [u,v] of [[x+1,y],[x-1,y],[x,y+1],[x,y-1]]){
+   if(u<0||v<0||u>=N||v>=N||seen[idx(u,v)])continue;
+   if(b.free({x:u/2,y:v/2},w.walls,.24)&&b.clear({x:x/2,y:y/2},{x:u/2,y:v/2},w.walls,.24)){seen[idx(u,v)]=1;queue.push([u,v])}
+  }}
+  const reachable=q=>{for(let x=Math.floor(q.x*2)-2;x<=Math.ceil(q.x*2)+2;x++)for(let y=Math.floor(q.y*2)-2;y<=Math.ceil(q.y*2)+2;y++)if(seen[idx(x,y)]&&b.dist({x:x/2,y:y/2},q)<1.55&&b.clear({x:x/2,y:y/2},q,w.walls))return true;return false};
+  a.ok([...w.nodes,...w.contract.steps].every(reachable),id);
+ }
 });

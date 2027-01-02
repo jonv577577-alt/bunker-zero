@@ -1,4 +1,4 @@
-# BUNKER ZERO · 009 · Unter Tage
+# BUNKER ZERO · 010 · Expeditionen & Forschung
 
 [Im Browser spielen](https://jonv577577-alt.github.io/bunker-zero/) · [Qualitätsstand](QUALITAET.md)
 
@@ -11,7 +11,27 @@ BUNKER ZERO ist ein isometrisches Solo-Survivalspiel. Die eigene JavaScript-Engi
 3. Eine Energiezelle aus einem Rucksack zum Funkmast bringen. Aktivieren und den türkisen Kreis acht Sekunden halten. Beim Verlassen pausiert die Verbindung. Zwei Wellen und zwei rot markierte Impulse abwehren. Ein Impuls trifft nach 1,25 Sekunden für bis zu 26 LP. Rechtzeitig ausweichen.
 4. Die legendäre Kiste öffnen. Dem türkisen Pfeil folgen und am Bunker **Sichern** drücken. Alternativ früher mit der Beute umkehren. Das Sichern heilt und erzeugt eine neue Expedition.
 
-Pro Karte gibt es drei gewöhnliche, drei seltene und zwei epische Kisten. Die neunte, legendäre Kiste erscheint erst nach der Mission. Jede Kiste enthält Metall, Nahrung und ein Extra. Panzerplatten fangen 30 Schaden ab, Kernmunition verstärkt zwölf Schuss, ein Schnellverschluss beschleunigt 20 Schuss und ein Traumapack heilt bis zu 55 LP.
+Im Kernbereich jeder Region gibt es drei gewöhnliche, drei seltene und zwei epische Kisten. Die neunte, legendäre Kiste erscheint erst nach der Mission. Jede Kiste enthält Metall, Nahrung und ein Extra. Panzerplatten fangen 30 Schaden ab, Kernmunition verstärkt zwölf Schuss, ein Schnellverschluss beschleunigt 20 Schuss und ein Traumapack heilt bis zu 55 LP.
+
+## Forschung, Arsenal und Expeditionen (010)
+
+Am Bunker **Forschung** öffnen. Zwölf Technologien bilden drei Zweige: Bergung/Überleben, Waffenbau und Erkundung. Die Baupläne sind nicht automatisch Waffen: Im Arsenal gegen weitere Ressourcen herstellen und ausrüsten. Fortgeschrittene Waffen und Forschung benötigen eine stromversorgte Werkstatt (Stufe 1/2), Ausdauer ein Quartier. Der bestehende Bunkerausbau bleibt erhalten.
+
+| Region | Größe | Freischaltung | Auftrag |
+| --- | --- | --- | --- |
+| Nordwald | 248 × 248 m | Start | Zweistufiger verlorener Konvoi |
+| Aschewerk | 312 × 312 m | Kartografie | Dreistufiges Notstromnetz |
+| Signalbruch | 360 × 360 m | Tiefensignal, gesicherter Aschewerk-Auftrag | Drei Frequenzstationen |
+
+Die gesamte Fläche der drei separaten Karten ist etwa 15,6-mal so groß wie die bisherige 136 × 136-m-Karte. Es gibt keine nahtlose Verbindung zwischen Regionen: Reise beim Bunker über Forschung > Regionen. Erkunde mit der Karte, sammle Faserpflanzen, Bauteile und Daten durch kurzes Bergen im jeweiligen Aktionsradius. Die aufgedeckten Kartenzellen werden beim Sichern gespeichert. Aufgaben haben mehrere Stationen; im Aschewerk benötigst du Bauteile im Rucksack. Erst Rückkehr und Sicherung machen die Belohnungen dauerhaft. Bei Tod verlierst du nur die laufende Expedition. Rohstofflager und Arsenal bleiben erhalten.
+
+- K-12: Standardwaffe mit unbegrenzter Reserve.
+- Bruchhammer: fünf streuende Projektile, Nahbereich.
+- Sturmkarabiner: schnelles Dauerfeuer, größeres Magazin.
+- Frostnadel: hohe Reichweite, hoher Einzelschaden.
+- Ionenlanze: durchdringt einen weiteren Gegner.
+
+Spezialwaffen verbrauchen Reservemunition; Energievorräte füllen sie auf. Beim Expeditionsstart wird die Reserve ergänzt. Wechsel auf K-12 jederzeit möglich. Neue Gegnerklassen (Läufer, Wächter, Distanzgegner) und angekündigte Fernangriffe. Sprint kostet Ausdauer; zu hohe Traglast bremst. Auf der taktischen Karte zwischen Funk- und Regionsauftrag umschalten.
 
 ## Unter Tage – der begehbare Bunker
 
@@ -38,9 +58,9 @@ Jede Stufe bringt 10 zusätzliche maximale LP. Der Ausbau kostet die aktuelle St
 
 ## Bedienung und Speicher
 
-Mit WASD oder Pfeilen laufen, Leertaste zum automatischen Zielen und Schießen. F öffnet Funde oder aktiviert den Mast. R lädt nach, H heilt, E sichert und B baut aus. Esc pausiert. Musik und Effekte lassen sich im Pausenmenü getrennt einstellen. Auf Mobilgeräten startet der Ton nach einer Interaktion.
+Mit WASD oder Pfeilen laufen, Leertaste zum automatischen Zielen und Schießen. F öffnet Funde oder aktiviert den Mast. R lädt nach, H heilt, E sichert und B baut aus. Esc pausiert. In 010 stehen zudem Sprint, Waffenwechsel, Forschung und Karte über die eingeblendeten Tasten zur Verfügung. Musik und Effekte lassen sich im Pausenmenü getrennt einstellen. Auf Mobilgeräten startet der Ton nach einer Interaktion.
 
-Der Wechsel ins Startmenü hält die Expedition an. Beim Neuladen gehen ungesicherte Funde verloren. Lager, Stufe und abgeschlossene Expeditionen liegen lokal in bz.save und bz.backup im bisherigen Schema 1. Version 009 speichert die Bunkeretagen, Räume, Bewohner, Moral und Aufträge als optionalen Zusatz shelter. Ein alter Spielstand bleibt ohne Migration der vorhandenen Werte nutzbar. Neue Basisaktionen werden sofort gespeichert; der Rucksack weiterhin erst beim Sichern. Löschen der Browserdaten kann den Fortschritt entfernen. Kein Cloud-Speicher und kein Mehrspielerbetrieb.
+Der Wechsel ins Startmenü hält die Expedition an. Beim Neuladen gehen ungesicherte Funde verloren. Lager, Stufe und abgeschlossene Expeditionen liegen lokal in bz.save und bz.backup im bisherigen Schema 1. Seit Version 009 speichert die Bunkeretagen, Räume, Bewohner, Moral und Aufträge als optionalen Zusatz shelter. Ein alter Spielstand bleibt ohne Migration der vorhandenen Werte nutzbar. Version 010 ergänzt optional progress für Forschung, Rohstoffe, Arsenal, Region, gesicherte Aufträge und Kartenerkundung. Neue Basisaktionen werden sofort gespeichert; der Rucksack weiterhin erst beim Sichern. Löschen der Browserdaten kann den Fortschritt entfernen. Kein Cloud-Speicher und kein Mehrspielerbetrieb.
 
 ## Entwicklung
 

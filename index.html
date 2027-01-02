@@ -66,7 +66,49 @@ h2{margin:8px 0;font-size:24px}p{line-height:1.55;color:#c1d6e1;font-weight:500}
 input[type=range]{width:100%;accent-color:#ffbc69}
 #overlay{z-index:2}
 #about,#play{font-size:0}
-#base button{min-height:39px}#enterBunker{background:#1b3d47;color:#bbf6eb;border-color:#528d97}
+#base button{min-height:39px}
+#staminaTrack{height:3px;margin:5px 0;background:#24363e;border-radius:4px;overflow:hidden}#staminaFill{height:100%;width:100%;background:#dfbf69}
+#materials{font:700 10px ui-monospace,monospace;color:#afe3cf;letter-spacing:.1px;line-height:1.35;white-space:nowrap;margin-top:3px}
+#bag{flex-wrap:wrap;row-gap:0}#materials{flex-basis:100%}
+#tools{grid-template-columns:repeat(2,minmax(43px,auto));gap:5px}
+#tools button{padding:5px 9px;min-width:43px;font-size:12px}
+#openLab{color:#ffd69b;border-color:#bc8e52}#atlasOpen{color:#b4ffed}#weaponSwap{color:#edcaff}
+#sprint{position:fixed;bottom:calc(var(--b) + 128px);left:var(--l);border-color:#e4c57c77;color:#f5dc9b;background:#142b36d9;padding:5px 9px;min-height:40px}
+#sprint.active{background:#ce9b38;color:#111a1d}
+#weaponHud{position:absolute;bottom:calc(100% + 55px);right:0;color:#e0e4d7;font:700 10px ui-monospace,monospace;white-space:nowrap;text-shadow:0 2px 6px #000}
+#labPanel,#atlasPanel{position:fixed;inset:0;display:grid;place-items:center;z-index:4;background:#09121bdc;touch-action:pan-y}
+#labPanel article{width:min(980px,96vw);max-height:94dvh;padding:14px;touch-action:pan-y}
+#labHeader{position:sticky;top:-14px;background:#10212efb;padding:7px 0 10px;z-index:2;border-bottom:1px solid #599c9d50}
+#labHeader h2{margin:0 0 6px;font-size:21px}
+#labClose,#atlasClose{float:right;min-width:42px}
+#labTabs{display:flex;gap:6px;flex-wrap:wrap;margin-top:7px}
+#labTabs button{flex:1;min-height:38px;border-radius:5px}#labTabs .chosen{background:#c79b51;color:#14212a}
+#labStock{color:#9eebd8;font:700 12px ui-monospace,monospace}
+#labToast{font-size:12px;color:#ffca88;min-height:16px;margin-top:6px}
+#techGrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin-top:10px}
+.techBranch{background:#0b1922;border:1px solid #344d54;border-radius:8px;padding:8px}
+.techBranch h3{margin:1px 0 10px;font-size:12px;text-transform:uppercase;letter-spacing:.8px;color:#b8d5d8}
+.techBranch button{position:relative;display:block;width:100%;white-space:pre-line;text-align:left;border-radius:6px;line-height:1.36;min-height:76px;margin:0 0 8px;padding:8px;font-size:12px;touch-action:pan-y}
+.techBranch button:not(:last-child)::after{content:"";position:absolute;left:18px;top:100%;height:8px;width:2px;background:#546973}
+.techBranch .ready{border-color:#73dfba;color:#c7ffe6}.techBranch .done{border-color:#507664;background:#183830;color:#83d9a8}
+.techBranch .locked{color:#73848a;border-color:#3a4651;background:#111b23}.techBranch .cost{color:#e4c79d;border-color:#876d47;background:#211e1a}
+#arsenalGrid,#regionGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin-top:11px}
+.armCard,.regionCard{padding:10px;background:#0b1922;border:1px solid #465d63;border-radius:8px;display:grid;gap:5px}
+.armCard h3,.regionCard h3{margin:0;font-size:16px;color:#f2e7d0}
+.armCard p,.regionCard p{margin:0;font-size:11px;line-height:1.4;white-space:pre-line}
+.armCard button,.regionCard button{width:100%;min-height:40px}
+.armCard button:disabled,.regionCard button:disabled{opacity:.55}
+.weaponArt{height:70px;background:url('./weapons.webp') no-repeat center;background-size:500% 100%;background-position:0 50%;background-color:#142832;border:1px solid #45647139;border-radius:5px}
+#a1 .weaponArt{background-position:25% 50%}#a2 .weaponArt{background-position:50% 50%}#a3 .weaponArt{background-position:75% 50%}#a4 .weaponArt{background-position:100% 50%}
+#regionGrid{grid-template-columns:repeat(3,minmax(0,1fr))}
+.regionCard{border-top:3px solid #74bad0}.regionCard:nth-child(2){border-top-color:#db975e}.regionCard:nth-child(3){border-top-color:#a9d8fc}
+#atlasPanel{display:block;background:transparent;pointer-events:none}
+#atlasActions{position:absolute;right:var(--r);top:var(--t);width:min(34%,300px);pointer-events:auto;background:#10222ce8;border:1px solid #537d8b;padding:11px;border-radius:8px}
+#atlasActions h2{font-size:20px;margin:5px 0}#atlasInfo{font-size:12px;margin:6px 0;white-space:pre-line}
+#trackContract{width:100%;min-height:42px;white-space:normal;margin-top:5px}
+@media(max-height:490px){#sprint{bottom:calc(var(--b) + 106px);min-height:36px}#weaponHud{bottom:calc(100% + 45px)}#labPanel article{padding:10px}#labHeader{top:-10px}#labHeader h2{font-size:18px}#labTabs button{min-height:34px}}
+@media(max-width:600px) and (min-height:490px){#techGrid,#arsenalGrid,#regionGrid{grid-template-columns:1fr}#atlasActions{width:calc(100% - var(--l) - var(--r));top:auto;bottom:var(--b)}}
+#enterBunker{background:#1b3d47;color:#bbf6eb;border-color:#528d97}
 #shelterPanel{position:fixed;inset:0;display:grid;place-items:center;background:#030d16c7;z-index:3;touch-action:pan-y}
 #shelterPanel article{width:min(580px,94vw);padding:16px;border-top:3px solid #6de0c1;touch-action:pan-y}
 #shelterClose{float:right;min-width:42px}
@@ -84,12 +126,12 @@ input[type=range]{width:100%;accent-color:#ffbc69}
 </style></head><body>
 <canvas aria-label="Nordwald"></canvas>
 <nav id="start" aria-label="Startmenü"><button id="play" aria-label="Spielen">Spielen</button><button id="about" aria-label="Anleitung und Ausbau">Anleitung</button></nav>
-<main id="session" hidden><header><section class="box" id="stats"><strong>BUNKER <em>ZERO</em></strong><div id="hp"><div id="bar"></div></div><small id="health"></small><div id="buffs"></div></section>
-<section class="box" id="bag"><div><small id="metalLabel">Metall</small><b id="metal"></b></div><div><small id="foodLabel">Nahrung</small><b id="food"></b></div><div><small id="bankLabel">Lager</small><b id="bank"></b></div></section></header>
+<main id="session" hidden><header><section class="box" id="stats"><strong>BUNKER <em>ZERO</em></strong><div id="hp"><div id="bar"></div></div><small id="health"></small><div id="staminaTrack"><div id="staminaFill"></div></div><div id="buffs"></div></section>
+<section class="box" id="bag"><div><small id="metalLabel">Metall</small><b id="metal"></b></div><div><small id="foodLabel">Nahrung</small><b id="food"></b></div><div><small id="bankLabel">Lager</small><b id="bank"></b></div><div id="materials"></div></section></header>
 <div id="guide"><small id="zone"></small><span id="goal"></span></div>
-<div id="tools"><button id="pause" aria-label="Pause und Hilfe">Ⅱ</button><button id="med" aria-label="Mit Nahrung heilen">✚</button></div>
-<div id="stick"><div id="knob"></div></div>
-<footer><div id="base"><button id="enterBunker">Bunker betreten</button><button id="upgrade">Ausbau</button><button id="extract">Sichern</button></div><button id="interact" hidden>Öffnen</button><button id="reload" aria-label="Nachladen">12 / 12</button><button id="fire" aria-label="Feuern und Zielen"><i id="aimdot" hidden></i><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="16" cy="16" r="10"/><path d="M16 0v10m0 12v10M0 16h10m12 0h10"/></svg>Feuer</button></footer>
+<div id="tools"><button id="pause" aria-label="Pause und Hilfe">Ⅱ</button><button id="med" aria-label="Mit Nahrung heilen">✚</button><button id="atlasOpen">Karte</button><button id="openLab">Labor</button><button id="weaponSwap" hidden>Waffe</button></div>
+<button id="sprint">Sprint</button><div id="stick"><div id="knob"></div></div>
+<footer><div id="base"><button id="enterBunker">Bunker betreten</button><button id="upgrade">Ausbau</button><button id="extract">Sichern</button></div><button id="interact" hidden>Öffnen</button><span id="weaponHud"></span><button id="reload" aria-label="Nachladen">12 / 12</button><button id="fire" aria-label="Feuern und Zielen"><i id="aimdot" hidden></i><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="16" cy="16" r="10"/><path d="M16 0v10m0 12v10M0 16h10m12 0h10"/></svg>Feuer</button></footer>
 <div id="msg" role="status"></div></main>
 <section id="spoils" hidden role="dialog" aria-label="Beute"><article>
 <button id="dismiss" aria-label="Schließen">×</button><small id="rank"></small>
@@ -102,13 +144,16 @@ input[type=range]{width:100%;accent-color:#ffbc69}
 <div id="shelterChoices"><button id="roomChoice0" hidden></button><button id="roomChoice1" hidden></button><button id="roomChoice2" hidden></button><button id="roomChoice3" hidden></button><button id="roomChoice4" hidden></button></div>
 <div id="shelterError" role="status"></div>
 </article></section>
-<div id="overlay"  hidden><article><small>Nordwald · Solo · 009</small><h2 id="heading">Expedition pausiert</h2>
+<section id="labPanel" hidden role="dialog" aria-label="Forschung, Arsenal und Reisekarte"><article>
+<div id="labHeader"><button id="labClose" aria-label="Labor schließen">×</button><small>FORSCHUNG &amp; LOGISTIK</small><h2 id="labTitle">Technologiebaum</h2><div id="labStock"></div>
+<nav id="labTabs"><button id="tabResearch">Forschung</button><button id="tabArsenal">Arsenal</button><button id="tabRegions">Regionen</button></nav><div id="labToast" role="status"></div></div>
+<div id="techGrid"><section class="techBranch"><h3>Überleben</h3><button id="tech0"></button><button id="tech1"></button><button id="tech2"></button><button id="tech3"></button></section><section class="techBranch"><h3>Waffentechnik</h3><button id="tech4"></button><button id="tech5"></button><button id="tech6"></button><button id="tech7"></button><button id="tech8"></button></section><section class="techBranch"><h3>Erkundung</h3><button id="tech9"></button><button id="tech10"></button><button id="tech11"></button></section></div><div id="arsenalGrid" hidden><section class="armCard" id="a0"><div class="weaponArt"></div><h3 id="armName0"></h3><p id="armDetail0"></p><button id="armAction0"></button></section><section class="armCard" id="a1"><div class="weaponArt"></div><h3 id="armName1"></h3><p id="armDetail1"></p><button id="armAction1"></button></section><section class="armCard" id="a2"><div class="weaponArt"></div><h3 id="armName2"></h3><p id="armDetail2"></p><button id="armAction2"></button></section><section class="armCard" id="a3"><div class="weaponArt"></div><h3 id="armName3"></h3><p id="armDetail3"></p><button id="armAction3"></button></section><section class="armCard" id="a4"><div class="weaponArt"></div><h3 id="armName4"></h3><p id="armDetail4"></p><button id="armAction4"></button></section></div><div id="regionGrid" hidden><section class="regionCard"><h3 id="regionName0"></h3><p id="regionDetail0"></p><button id="regionAction0"></button></section><section class="regionCard"><h3 id="regionName1"></h3><p id="regionDetail1"></p><button id="regionAction1"></button></section><section class="regionCard"><h3 id="regionName2"></h3><p id="regionDetail2"></p><button id="regionAction2"></button></section></div></article></section><section id="atlasPanel" hidden role="dialog" aria-label="Expeditionskarte"><div id="atlasActions"><button id="atlasClose" aria-label="Karte schließen">×</button><small>EXPEDITIONSKARTE</small><h2 id="atlasName"></h2><p id="atlasInfo"></p><button id="trackContract">Auftrag verfolgen</button></div></section><div id="overlay"  hidden><article><small>Expedition · Solo · 010</small><h2 id="heading">Expedition pausiert</h2>
 <p id="account"></p><p id="next"></p>
 <div id="mix"><label>Musik<input type="range" id="music" min="0" max="100" value="55"></label><label>Effekte<input type="range" id="fx" min="0" max="100" value="72"></label></div>
 <p>Links laufen, rechts Feuer halten oder zum Zielen ziehen. Tippe auf die Munition, um nachzuladen. Das rote Leuchten kündigt einen Angriff an. Weiche rechtzeitig aus.</p>
 <p>Öffne Kisten und durchsuche rote Rucksäcke. Du nimmst die Vorräte mit und kannst das Extra nutzen oder für Metall zerlegen. Ausrüstung gilt für diese Expedition. Ab Stufe 2 hilft eine Drohne beim Bergen.</p>
 <p>Der goldene Pfeil markiert dein Ziel. Bring eine Energiezelle aus einem Rucksack zum Funkmast. Halte den türkisen Kreis acht Sekunden, weiche roten Zonen aus und öffne die goldene Kiste. Folge dem türkisen Pfeil zum Bunker und sichere dort deine Beute.</p>
-<p>WASD oder Pfeile zum Laufen, Leertaste zum Schießen, F zum Durchsuchen, R zum Laden, H zum Heilen, E zum Sichern, B zum Ausbauen, G zum Betreten des Bunkers. Im Bunker F bei Räumen, Bewohnern und Zugängen.</p>
+<p>WASD oder Pfeile zum Laufen, Leertaste zum Schießen, F zum Durchsuchen, R zum Laden, H zum Heilen, E zum Sichern, B zum Ausbauen, G zum Betreten des Bunkers. Im Bunker F bei Räumen, Bewohnern und Zugängen. M öffnet die Karte, T das Labor am Bunker, Q wechselt die Waffe. Mit Shift sprinten.</p>
 <p id="storage"></p><button id="resume">Weiterspielen</button> <button id="home">Startmenü</button> <button id="refresh" hidden>Update laden</button>
 </article></div>
-<script src="./engine.js"></script><script src="./core.js"></script><script src="./supply.js"></script><script src="./combat.js"></script><script src="./audio.js"></script><script src="./wing.js"></script><script src="./title.js"></script><script src="./render.js"></script><script src="./shelter.js"></script><script src="./shelter-render.js"></script><script src="./game.js"></script></body></html>
+<script src="./engine.js"></script><script src="./core.js"></script><script src="./progression.js"></script><script src="./regions.js"></script><script src="./supply.js"></script><script src="./combat.js"></script><script src="./audio.js"></script><script src="./wing.js"></script><script src="./title.js"></script><script src="./render.js"></script><script src="./shelter.js"></script><script src="./shelter-render.js"></script><script src="./atlas.js"></script><script src="./game.js"></script></body></html>

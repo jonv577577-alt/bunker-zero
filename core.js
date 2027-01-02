@@ -28,8 +28,24 @@ function upgrade(s){
 const home={x:8,y:8},N=34,dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
 const atHome=p=>dist(p,home)<2.3;
 function rng(seed){return ()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296)}
+// The large regions use a static spatial index. Legacy arrays still work unchanged.
+function index(walls){
+ const cells=new Map(),cell=4;
+ let radius=0;
+ for(const w of walls){const key=Math.floor(w.x/cell)+','+Math.floor(w.y/cell);if(!cells.has(key))cells.set(key,[]);cells.get(key).push(w);radius=Math.max(radius,w.r)}
+ walls.spatial={cells,cell,radius,length:walls.length};return walls
+}
+function near(walls,x0,y0,x1,y1,pad=0){
+ const idx=walls.spatial;if(!idx||idx.length!==walls.length)return walls;
+ const {cell,cells,radius}=idx,r=radius+pad,found=[];
+ for(let x=Math.floor((x0-r)/cell);x<=Math.floor((x1+r)/cell);x++)for(let y=Math.floor((y0-r)/cell);y<=Math.floor((y1+r)/cell);y++){
+  const list=cells.get(x+','+y);if(list)found.push(...list)
+ }
+ return found
+}
 function free(p,walls,r=.23){
-  return p.x>=.5&&p.y>=.5&&p.x<=N-.5&&p.y<=N-.5&&walls.every(w=>(p.x-w.x)**2+(p.y-w.y)**2>=(w.r+r)**2)
+  const size=walls.extent||N;
+  return p.x>=.5&&p.y>=.5&&p.x<=size-.5&&p.y<=size-.5&&near(walls,p.x,p.y,p.x,p.y,r).every(w=>(p.x-w.x)**2+(p.y-w.y)**2>=(w.r+r)**2)
 }
 function move(p,dx,dy,walls){
   const steps=Math.max(1,Math.ceil(Math.hypot(dx,dy)/.12));
@@ -41,13 +57,13 @@ function move(p,dx,dy,walls){
 }
 function clear(a,b,walls,pad=0){
   const dx=b.x-a.x,dy=b.y-a.y,len=dx*dx+dy*dy||1;
-  return walls.every(w=>{
+  return near(walls,Math.min(a.x,b.x),Math.min(a.y,b.y),Math.max(a.x,b.x),Math.max(a.y,b.y),pad).every(w=>{
     const t=Math.min(1,Math.max(0,((w.x-a.x)*dx+(w.y-a.y)*dy)/len));
     return (a.x+t*dx-w.x)**2+(a.y+t*dy-w.y)**2>(w.r+pad)**2
   })
 }
-function target(a,enemies,walls){
-  let best=null,d=6;
+function target(a,enemies,walls,range=6){
+  let best=null,d=range;
   for(const e of enemies)if(e.hp>0&&dist(a,e)<d&&clear(a,e,walls)){d=dist(a,e);best=e}
   return best
 }
@@ -90,6 +106,6 @@ function pursue(e,p,walls,step){
   }
 }
 const armor=level=>Math.min(60,(level-1)*10);
-const api={fresh,valid,load,save,extract,upgrade,home,N,dist,atHome,rng,free,move,clear,target,world,pursue,armor};
+const api={fresh,valid,load,save,extract,upgrade,home,N,dist,atHome,rng,index,near,free,move,clear,target,world,pursue,armor};
 if(typeof module!=='undefined')module.exports=api;else root.BZ=api
 })(globalThis);

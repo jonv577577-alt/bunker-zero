@@ -51,6 +51,9 @@ const Score=(()=>{
  function cue(k){
   if(!ctx||!fx||ctx.state!=='running')return;
   switch(k){
+   case 'scatter':tone(6800,250,.25,.68,0,'noise');tone(134,35,.30,.55);break;
+   case 'precision':tone(6200,1490,.13,.43,0,'noise');tone(360,74,.24,.31,0,'triangle');break;
+   case 'ionfire':tone(580,1900,.14,.26,0,'triangle');tone(1900,280,.26,.23,.055,'triangle');tone(4800,880,.19,.24,.02,'noise');break;
    case 'fire':tone(9100,380,.19,.62,0,'noise');tone(182,39,.26,.48);tone(2600,600,.13,.15,.065,'noise');break;
    case 'hit':case 'kill':tone(1320,530,.095,.16,0,'triangle');if(k==='kill')tone(470,126,.26,.21,.055);break;
    case 'hurt':tone(338,41,.36,.4);tone(1400,270,.29,.35,0,'noise');break;
