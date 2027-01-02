@@ -29,7 +29,7 @@ const Combat=(()=>{
  function reload(g){
   const w=profile(g);
   if(g.ammo>=w.mag||g.reload>0||g.reserve===0)return false;
-  g.reload=w.reload;return true
+  g.reload=w.reload*(g.mods?.reload||1);return true
  }
  function shoot(g,p,w,loot,stick){
   if(g.reload>0||g.delay>0||!g.ammo||w.hard&&BZ.atHome(p)&&!w.fort?.raid)return null;
@@ -39,7 +39,7 @@ const Combat=(()=>{
   // Fictional arcade weapon profiles make range, cadence and ammo distinct.
   g.delay=spec.delay*(loot.speed>0?.70:1);g.kick=1;g.ammo--;
   const moving=Math.min(1,Math.hypot(p.vx||0,p.vy||0)/4),error=w.hard?(g.bloom||0)+moving*.10:0;
-  const drift=Math.sin((++g.shots)*2.399)*error;
+  const drift=Math.sin((++g.shots)*2.399)*error*(g.mods?.spread||1);
   if(w.hard){g.bloom=Math.min(.19,(g.bloom||0)+(g.id==='carbine'?.068:g.id==='pistol'?.043:g.id==='spread'?.035:.025));Hardship.noise(w,p,g.id==='spread'?10:g.id==='needle'?9:8)}
 
   for(let i=0;i<spec.pellets;i++){
@@ -102,8 +102,8 @@ const Combat=(()=>{
      const canHit=ranged?e.aimAt&&BZ.dist(p,e.aimAt)<(hard?1.08:.94)&&BZ.clear(e,p,w.walls):d<(hard?1.30:1.12)&&BZ.clear(p,e,w.walls);
      e.aimAt=null;
      if(canHit){
-      const damage=hard?(ranged?24:runner?17:heavy?33:20)+(w.hard.risk-1)*3:ranged?17:runner?10:heavy?25:14,absorb=Math.min(loot.shield,damage);
-      loot.shield-=absorb;p.hp-=damage-absorb;if(damage>absorb)p.stagger=.24;hurt=true;sound('hurt')
+      const damage=hard?(ranged?24:runner?17:heavy?33:20)+(w.hard.risk-1)*3:ranged?17:runner?10:heavy?25:14;
+      const result=Inventory.damage(p,loot,damage);if(result.hurt>0)p.stagger=.24;hurt=true;sound('hurt')
      }
     }
    }else if(e.stagger>0){continue

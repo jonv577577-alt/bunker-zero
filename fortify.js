@@ -170,7 +170,7 @@
     e.wind=Math.max(0,e.wind-dt);if(e.wind)continue;
     e.cool=e.attack==='core'?1.75:e.variant==='guard'?.85:.68;
     if(e.attack==='player'&&BZ.dist(e,p)<1.22&&BZ.clear(e,p,w.walls)){
-     const damage=e.variant==='guard'?26:16,absorb=Math.min(loot.shield,damage);loot.shield-=absorb;p.hp-=damage-absorb;p.stagger=.24;sound('hurt')
+     const damage=e.variant==='guard'?26:16,result=(root.Inventory||require('./inventory')).damage(p,loot,damage);if(result.hurt>0)p.stagger=.24;sound('hurt')
     }else if(e.attack==='core'&&BZ.dist(e,BZ.home)<1.38){
      f.state.core=Math.max(0,f.state.core-(e.variant==='guard'?8:5));r.damage++;sync(w,s,f.state);sound('wall')
     }else if(typeof e.attack==='number'){

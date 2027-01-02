@@ -23,3 +23,6 @@ bash art/expedition.sh
 bash art/loadouts.sh
 
 bash art/living.sh
+
+bash art/terrain.sh
+bash art/equipment.sh

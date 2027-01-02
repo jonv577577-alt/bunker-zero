@@ -1,8 +1,15 @@
-# BUNKER ZERO · 014 · Landschaft & Realismus
+# BUNKER ZERO · 015 · Ausrüstung & Bergung
 
 [Im Browser spielen](https://jonv577577-alt.github.io/bunker-zero/) · [Qualitätsstand](QUALITAET.md)
 
 BUNKER ZERO ist ein isometrisches Solo-Survivalspiel. Die eigene JavaScript-Engine verwaltet Szenen, den festen Simulationstakt von 60 Hz, das Laden der Grafik und die Auflösung des Canvas. Sie verwendet Canvas 2D und Web Audio im Browser. Die 3D-Modelle und Animationen werden vorab in Blender gerendert.
+
+## Ausrüstung & Bergung (015)
+
+- Im Inventar werden sechs Ressourcenarten, getrennte Stapelplätze und verbleibende Traglast angezeigt. In Kisten lassen sich Metall, Nahrung und Energiezellen einzeln auswählen. Nicht entnommene Vorräte bleiben für die aktuelle Expedition verfügbar; geborgene Fundstellen regenerieren erst nach der bisherigen Wartezeit.
+- Im Bunkerlabor neue Ausrüstung aus gesicherten Rohstoffen herstellen, dauerhaft anlegen und Rüstung reparieren. Feldjacke reduziert LP-Schaden um 23 %, schwere Schutzweste um 43 %. Die Weste verlangsamt die Bewegung um 9 %. Rüstungen verschleißen bei Treffern, Reparaturen stellen bis zu 45 Zustandspunkte wieder her.
+- Expeditionsrucksack bringt 12 kg zusätzliche Traglast (2 kg Eigengewicht) und vier Stapelplätze. Universeller Stabilisator mindert Streuung um 28 %, Ladehilfe verkürzt Nachladen um 20 %. Die fortgeschrittenen Teile erfordern Forschung und eine versorgte Werkstatt.
+- Das Schema bleibt kompatibel; der zusätzliche Ausrüstungsblock wird lokal gespeichert. Neue Gegenstandsgrafiken: `bash art/equipment.sh`. Keine Cloud-Synchronisierung; kein vollständiges Waffenaufsatzsystem je Einzelwaffe.
 
 ## Landschaft & Realismus (014)
 
@@ -10,12 +17,12 @@ BUNKER ZERO ist ein isometrisches Solo-Survivalspiel. Die eigene JavaScript-Engi
 - Ein breiter Hauptweg verbindet den Einstieg, Funkmast und alle Regionsaufträge. Außerhalb bleiben locker verteilte Deckung, kleine Waldgruppen und offene Flächen. Gegner, knappe Munition, Hunger und Ressourcenverknappung sind nicht erleichtert worden; die Kampfverläufe können sich durch die offenen Sichtlinien trotzdem verändern.
 - Drei neu gerenderte Bodenmaterialien, organischere Tannen, unregelmäßige Felsen, verwitterte Deckung und Bunker, gedeckte NPC-Kleidung, kleinere Helme und schlankere Spielfiguren mit vollständigen Lauf- und Waffenanimationen. Dezentere HUD-Farben, etwas weiterer Bildausschnitt und weniger dauerhaft leuchtende Markierungen.
 - Reproduzierbar: `bash art/terrain.sh`, `bash art/loadouts.sh`, `bash art/expedition.sh`, `bash art/living.sh`; die Hauptfiguren und übrigen Grafiken werden mit `art/build.sh` erzeugt.
-- Noch offen: das neue Titelbild-Rendering, vollständiges Inventar- und Ausrüstungssystem, zusätzliche mechanische und visuelle Realismusarbeit, iPhone-Bedienung, unabhängig erhobene Spielspaß- und Performance-Werte. Weitere stabile Erweiterungen werden automatisch nach bestandenen Tests bereitgestellt.
+- Noch offen: das neue Titelbild-Rendering, zusätzliche Gegenstände und tiefergehendes Crafting, zusätzliche mechanische und visuelle Realismusarbeit, iPhone-Bedienung, unabhängig erhobene Spielspaß- und Performance-Werte. Weitere stabile Erweiterungen werden automatisch nach bestandenen Tests bereitgestellt.
 
 ## Erste Expedition
 
 1. Mit **Spielen** starten. Der goldene Pfeil markiert das Missionsziel. Links laufen, rechts **Feuer** halten oder zum Zielen ziehen. Ein Magazin enthält zwölf Schuss. Antippen der Munitionsanzeige lädt frühzeitig nach.
-2. In der Nähe einer Kiste oder eines roten Rucksacks auf **Öffnen** oder **Durchsuchen** tippen. Beide Optionen übernehmen alle Vorräte. Das Extra lässt sich nutzen oder für zusätzliches Metall zerlegen. Ausrüstung und Zellen gelten für die aktuelle Expedition.
+2. In der Nähe einer Kiste oder eines roten Rucksacks auf **Öffnen** oder **Durchsuchen** tippen. Wähle die gewünschte Ressourcenmenge. Das Extra lässt sich einmal nutzen oder für Metall zerlegen. Beachte Traglast und Stapelplätze; Zellen und temporäre Extras gelten nur für die aktuelle Expedition.
 3. Eine Energiezelle aus einem Rucksack zum Funkmast bringen. Aktivieren und den türkisen Kreis 12–16 Sekunden halten. Beim Verlassen pausiert die Verbindung. Zwei bis drei Wellen und drei rot markierte Impulse abwehren. Ein Impuls trifft nach 1,05 Sekunden für 34–40 LP. Rechtzeitig ausweichen.
 4. Die legendäre Kiste öffnen. Dem türkisen Pfeil folgen und am Bunker **Sichern** drücken. Alternativ früher mit der Beute umkehren. Das Sichern heilt und erzeugt eine neue Expedition.
 

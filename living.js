@@ -155,6 +155,7 @@
    const next=(loot[k]||0)-(o.cost[k]||0)+(o.gain[k]||0);
    if(!count(next))return {error:'Rucksack voll'}
   }
+  if(w.inventory&&!(root.Inventory||require('./inventory')).canAdd(loot,o.gain,w.inventory,o.cost))return {error:'Rucksack voll · Mache zuerst Platz'};
   for(const k of resources)loot[k]=(loot[k]||0)-(o.cost[k]||0)+(o.gain[k]||0);
   l.offersUsed[key]=true;
   if(o.patron){l.patron=o.faction;return {notice:'Partnerschaft zugesagt · Zurück zum Bunker, um sie zu sichern'}}

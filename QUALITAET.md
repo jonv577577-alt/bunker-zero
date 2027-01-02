@@ -1,4 +1,4 @@
-# BUNKER ZERO · Qualitätsstand 014
+# BUNKER ZERO · Qualitätsstand 015
 
 Jonas hat das Gesamtziel auf 95/100 im Durchschnitt erhöht; jeder Bereich soll weiterhin mindestens 90/100 erreichen. Es werden keine fiktiven Punktzahlen vergeben. Die Ergebnisse unten dokumentieren die Testabdeckung. Eine bestandene Funktionsprüfung ist keine Punktbewertung. Die Beurteilung durch Spieler und die Messung auf dem Zielgerät stehen aus.
 
@@ -14,7 +14,7 @@ Jonas hat das Gesamtziel auf 95/100 im Durchschnitt erhöht; jeder Bereich soll 
 | Performance | 90/100 | Gleiche Simulationsschritte bei simulierten 30, 60 und 120 Bildern pro Sekunde. | Tatsächliche Bildzeiten, Energie und Speicher über 20 Minuten messen. |
 | Multiplayer und Sprachchat | 90/100 | Solo-Modus vorhanden. | Netzwerkbetrieb, Server, Sprachchat, Stummschalten und Melden fehlen. |
 | Datensicherheit | 90/100 | Lokales Backup, ungültige Daten, Überlauf, fehlgeschlagenes Speichern sowie Erhalt des alten Schema-1-Lagers, Ausbau- und Auftrags-Speicher geprüft. | Gerätewechsel und Verlust lokaler Daten sind nicht abgesichert. |
-| Updates | 90/100 | Offline-Abruf aller Spielressourcen bei simuliertem Netzausfall geprüft. | Upgrade 012 → 013 und Offline-Neustart auf installiertem iPhone prüfen. |
+| Updates | 90/100 | Offline-Abruf aller Spielressourcen bei simuliertem Netzausfall geprüft. | Upgrade 014 → 015 und Offline-Neustart auf installiertem iPhone prüfen. |
 
 ## Tests der Version 008
 
@@ -65,9 +65,15 @@ Zwei reproduzierte Verläufe auf der ersten Karte unterscheiden sich im Verhalte
 - 107 automatisierte Tests und 9 ältere Assertions; vier neue Tests betreffen die Hindernisdichte und Hauptwege, exakte Koordinatenkompatibilität, gespeicherte Erschöpfung und Bauzustände, sowie den Terrainatlas. Der vollständige simulierte Rettungsdurchlauf und die Belagerungssimulation sind weiterhin enthalten. Offline-Cache enthält die neue Kartendatei und Textur.
 - Spielerbauten, Ökonomie und bestehende Missionen bleiben erhalten. Neue größere Freiflächen können Kampf-Sichtlinien verändern; Langzeittests und menschliche Balance-Tests stehen aus. Die automatische Freigabe gilt für getestete, spielbare Updates; echte Geräte- und Langzeitprüfungen bleiben offen.
 
+## Tests der Version 015 – Ausrüstung & Bergung
+
+- 118 automatisierte Tests und 9 ältere Assertions bestanden. Elf neue Tests decken alte Spielstände, Herstellung, Reparatur, Technologievoraussetzungen, dauerhaften Rüstungszustand, Teilentnahme, Traglast und Stapelplätze, sichere Laboraktionen, tatsächlich wirksame Waffenverbesserungen, Kapazitätsgrenzen bei Aufträgen und Handel sowie das neue Grafik-Atlasformat ab.
+- Fünf eigene, in Blender gerenderte Ausrüstungsgegenstände. Canvas-Weltansichten wurden erneut mit echten Spielgrafiken erzeugt; die neue HTML-Inventaroberfläche und die Touch-Bedienung wurden nur automatisiert mit Testobjekten geprüft. Kein echter iPhone- oder Browser-Playtest, keine gemessene 95/100-Spielerwertung.
+- Lokales Schema 1 und vorher gesicherte Ressourcen bleiben erhalten. Bergung erfordert jetzt bewusste Entscheidungen über Kapazität, Ausrüstung und Verschleiß; einzelne Waffenaufsätze, deutlich vielfältigere Missionen und Mehrspielerbetrieb fehlen weiterhin.
+
 ## Nächste Prüfungen / Erweiterungen
 
 1. Installation und Test des freigegebenen Updates auf einem iPhone: Zweifingersteuerung, Raumdialoge, Leistung, Audio, Drehung und Flugmodus.
-2. Mehr Innenräume, Inventar, Rüstung, Waffenaufsätze, komplexere Herstellung und Ausbau des Verteidigungssystems.
+2. Mehr Innenräume, weitere Gegenstände, waffenspezifische Aufsätze, komplexere Herstellung und Ausbau des Verteidigungssystems.
 3. Mehr Aufgaben in neuen Regionen, Handel und Bewohnerrollen. Kampf mit Rückstoß, Feindverhalten und Animationen verbessern.
 4. Multiplayer und Sprachchat benötigen Serverarchitektur und Sicherheitskonzept; fehlen weiterhin.

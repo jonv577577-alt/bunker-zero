@@ -81,7 +81,7 @@ test('PWA cache under a project subdirectory and simulated network loss',async()
  const cache={async addAll(files){for(let f of files)cached.set(key(f),read(key(f).slice(base.length)||'index.html'))},async match(r){return cached.get(key(r))}};
  vm.runInNewContext(read('sw.js'),{URL,Request,Promise,self:{location:new URL(base),addEventListener(k,f){events[k]=f}},caches:{open:async()=>cache},fetch(){throw Error('offline')}});
  events.install({waitUntil:p=>resp=p});await resp;
- for(let path of ['','index.html','game.js','render.js','core.js','manifest.webmanifest','icon-192.png','icon-512.png','scout.webp','raider.webp','station.webp','field.webp','drone.webp','modules.webp','supply.webp','cover.webp','wing.js','combat.js','title.js','engine.js','audio.js','supply.js','nord.mp3','raid.mp3','shelter.js','shelter-render.js','interior.webp','residents.webp','progression.js','regions.js','atlas.js','expedition.webp','weapons.webp','spread.webp','carbine.webp','needle.webp','ion.webp','living.js','living.webp','travelers.webp','hardship.js','fortify.js','fortify.webp','landscape.js','terrain.webp','?home']){
+ for(let path of ['','index.html','game.js','render.js','core.js','manifest.webmanifest','icon-192.png','icon-512.png','scout.webp','raider.webp','station.webp','field.webp','drone.webp','modules.webp','supply.webp','cover.webp','wing.js','combat.js','title.js','engine.js','audio.js','supply.js','nord.mp3','raid.mp3','shelter.js','shelter-render.js','interior.webp','residents.webp','progression.js','regions.js','atlas.js','expedition.webp','weapons.webp','spread.webp','carbine.webp','needle.webp','ion.webp','living.js','living.webp','travelers.webp','hardship.js','fortify.js','fortify.webp','landscape.js','terrain.webp','inventory.js','equipment.webp','?home']){
   events.fetch({request:{method:'GET',url:base+path,mode:path==='?home'?'navigate':'same-origin'},respondWith:p=>resp=p});
   a.equal(await resp,read(!path||path==='?home'?'index.html':path))
  }
@@ -809,4 +809,76 @@ test('014 rendered terrain atlas is available in the correct size and readable f
   ctxCalls.length=0;const w=regions.create(47,id);scene({world:w,p:{...b.home},level:1,t:0,dir:0});
   a.ok(ctxCalls.length>0&&ctxCalls.every(q=>q[0]===i*512&&q[2]===512&&q[3]===512),id);
  }
+});
+
+const inv=require('./inventory');
+test('015 optional equipment block preserves original schema and resources; malformed block ignored',()=>{
+ const s={...zero,metal:19,food:6,level:3,runs:2};a.ok(inv.valid(inv.get(s)));a.equal(inv.capacity(s).kg,45);a.deepEqual(inv.get({...s,equipment:{version:1,owned:{plate:-1},equipped:{}}}),inv.fresh());
+ a.deepEqual(inv.get({...s,equipment:{...inv.fresh(),equipped:{...inv.fresh().equipped,unknown:'broken'}}}),inv.fresh());
+ const db=storage();b.save(db,s);a.deepEqual(b.load(db),s)
+});
+test('015 crafting, equipping and repairing are atomic; heavy items require technology and power',()=>{
+ let s=rich();a.ok(inv.change(s,'craft','plate').error);
+ let r=inv.change(s,'craft','jacket');a.ok(r.next);a.equal(r.next.metal,s.metal-5);a.equal(prog.get(r.next).stock.fiber,prog.get(s).stock.fiber-4);
+ s=r.next;a.ok(inv.change(s,'craft','jacket').error);s=inv.change(s,'equip','jacket').next;
+ a.equal(inv.stats(inv.get(s)).protection,.23);a.equal(inv.capacity(s).kg,43);
+ s={...s,equipment:{...s.equipment,owned:{jacket:40}}};r=inv.change(s,'repair','jacket');a.equal(r.next.equipment.owned.jacket,85);a.equal(r.next.metal,s.metal-2);
+ a.equal(inv.change(r.next,'equip','jacket').next.equipment.equipped.armor,null)
+});
+test('015 gear is persistent, armor has finite condition and does not absorb when broken',()=>{
+ let s=inv.change(rich(),'craft','jacket').next;s=inv.change(s,'equip','jacket').next;
+ const p={hp:100,kit:inv.clone(inv.get(s))},bag={shield:12};const damage=inv.damage(p,bag,40);
+ a.deepEqual(damage,{hurt:22,armor:6,shield:12});a.equal(p.hp,78);a.equal(p.kit.owned.jacket,91);a.ok(p.kitDirty);
+ p.kit.owned.jacket=1;inv.damage(p,bag,40);a.equal(p.kit.owned.jacket,0);const hp=p.hp;inv.damage(p,bag,10);a.equal(p.hp,hp-10)
+});
+test('015 actual loot screen supports partial quantities and one-time extra, then secures remaining resources',()=>{
+ const {run,el,db}=game();
+ run('Object.assign(p,{x:10.7,y:7.1});interact()');a.equal(run('engine.id'),'loot');
+ const m=run('opened.metal'),food=run('opened.food');a.ok(m>0&&food>0);
+ for(let i=0;i<m;i++)el.findMinus0.onclick();el.takeOnly.onclick();
+ a.equal(run('loot.food'),food);a.equal(run('loot.metal'),0);a.equal(run('world.items.find(q=>q.x===10.7).metal'),m);
+ run('interact()');el.scrap.onclick();a.ok(run('loot.metal>=1'));a.ok(!run('world.items.some(q=>q.x===10.7&&q.y===7.1)'));
+ run('Object.assign(p,BZ.home);secure()');a.ok(b.load(db).metal>=m);a.equal(b.load(db).runs,1)
+});
+test('015 full bag rejects extra and standard resource pickup without consuming world supply',()=>{
+ const {run,el}=game();run('loot.metal=45;Object.assign(p,{x:10.7,y:7.1});interact()');
+ a.equal(run('lootSelection.metal'),0);a.equal(el.scrap.disabled,true);a.equal(el.takeOnly.disabled,true);
+ run('finish("scrap")');a.equal(run('engine.id'),'loot');a.ok(run('world.items.some(q=>q.x===10.7)'));
+ el.dismiss.onclick();el.bagOpen.onclick();a.equal(run('engine.id'),'inventory');el.bagDrop0.onclick();a.equal(run('loot.metal'),45);el.bagDrop0.onclick();a.equal(run('loot.metal'),37);el.inventoryClose.onclick();
+ a.equal(run('engine.id'),'game')
+});
+test('015 capacity rules block oversized gather and preserve resources',()=>{
+ const w=hardWorld(),q=w.nodes.find(q=>q.nodeType==='fiber'),bag={metal:45,food:0,fiber:0};w.inventory={kg:45,slots:12};
+ a.ok(regions.begin(w,q,q,bag,prog.fresh()).started);
+ a.match(regions.advance(w,q,bag,10,{}).message,/Rucksack voll/);a.equal(q.gathered,false);a.equal(bag.fiber,0);
+ bag.metal=0;a.ok(regions.begin(w,q,q,bag,prog.fresh()).started);a.ok(regions.advance(w,q,bag,10,{}).complete);a.equal(bag.fiber,q.amount);
+ a.equal(inv.usedSlots({metal:9,food:6}),4);a.equal(inv.fits({metal:9,food:6},{kg:45,slots:3}),false)
+});
+test('015 actual lab craft/equip persists armor wear, moves reserve capacity and rejects remote changes',()=>{
+ const {run,el,db}=game();run('s={...s,metal:40,progress:{...Progress.fresh(),stock:{fiber:20,parts:10,data:0}}};commit(s);reset();openLab();setLab("kit")');
+ el.kitAction0.onclick();el.kitAction0.onclick();a.equal(run('p.kit.equipped.armor'),'jacket');
+ el.kitAction2.onclick();el.kitAction2.onclick();a.equal(run('p.kit.equipped.pack'),'pack');a.equal(run('world.inventory.slots'),16);
+ el.labClose.onclick();run('p.x=13;Inventory.damage(p,loot,40);wearSave()');a.ok(b.load(db).equipment.owned.jacket<100);const condition=b.load(db).equipment.owned.jacket;
+ run('gearAction("repair","jacket")');a.equal(b.load(db).equipment.owned.jacket,condition);
+ run('reset()');a.equal(run('p.kit.owned.jacket'),condition);a.equal(run('p.kit.equipped.pack'),'pack')
+});
+test('015 weapon attachments affect actual reload and projectile spread without generating ammo',()=>{
+ const {run}=game();
+ a.ok(run('(()=>{const a=Combat.make(),b=Combat.make();a.ammo=b.ammo=3;b.mods={reload:.8,spread:.72};Combat.reload(a);Combat.reload(b);return b.reload<a.reload&&b.reserve===a.reserve&&b.ammo===a.ammo})()'));
+ a.ok(run('(()=>{p.x=14;world.walls=[];world.enemies=[];p.vx=3;const a=Combat.make(),b=Combat.make();a.bloom=b.bloom=.15;b.mods={spread:.72};Combat.shoot(a,p,world,loot,{x:1,y:0});Combat.shoot(b,p,world,loot,{x:1,y:0});const target=Combat.aim(p,world,{x:1,y:0},a);return Math.hypot(b.bullets[0].dx-target.x,b.bullets[0].dy-target.y)<Math.hypot(a.bullets[0].dx-target.x,a.bullets[0].dy-target.y)})()'))
+});
+
+test('015 contract reward overflow leaves costs, completion and reward untouched',()=>{
+ const w=hardWorld(zero,'ash'),c=w.contract;c.index=c.steps.length-1;const q=c.steps[c.index],bag={metal:42,parts:2};q.cost={parts:1};
+ w.inventory={kg:45,slots:12};a.ok(regions.begin(w,q,q,bag,prog.fresh()).started);
+ a.match(regions.advance(w,q,bag,10,{}).message,/Rucksack voll/);a.equal(c.done,false);a.equal(q.done,false);a.equal(bag.parts,2);
+ bag.metal=0;a.ok(regions.begin(w,q,q,bag,prog.fresh()).started);a.ok(regions.advance(w,q,bag,10,{}).complete);a.equal(c.done,true);a.equal(bag.parts,6)
+});
+test('015 trade rejects overflow atomically with no reputation or lost supplies',()=>{
+ const w=livingWorld(),q=w.life.npcs.find(q=>q.role==='trader'&&q.faction==='wardens'),o=living.offers(w,zero,q)[0],bag={metal:43,food:3,parts:0,data:0};
+ w.inventory={kg:45,slots:12};a.match(living.act(w,q,zero,bag,q,o.key).error,/Rucksack voll/);a.equal(bag.food,3);a.equal(w.life.trades,0);
+ bag.metal=0;a.ok(living.act(w,q,zero,bag,q,o.key).notice);a.equal(bag.food,0);a.equal(bag.parts,2);a.equal(w.life.trades,1)
+});
+test('015 optional gear artwork atlas reads as five 256px cells',()=>{
+ const buf=fs.readFileSync(__dirname+'/equipment.webp');a.equal(buf.toString('ascii',8,16),'WEBPVP8X');a.equal(buf.readUIntLE(24,3)+1,1280);a.equal(buf.readUIntLE(27,3)+1,256)
 });

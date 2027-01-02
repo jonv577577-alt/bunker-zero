@@ -2,6 +2,7 @@
 (function(root){
 const BZ=root.BZ||require('./core');
 const hardship=()=>root.Hardship||(typeof require==='function'?require('./hardship'):null);
+const inventory=()=>root.Inventory||(typeof require==='function'?require('./inventory'):null);
 const ranks=['Gewöhnlich','Selten','Episch','Legendär'];
 const colors=['#e2eff8','#55c7ff','#dd89ff','#ffbf47'];
 const gear={
@@ -95,8 +96,8 @@ function pulse(w,p,loot,dt){
  if(h.left>0)return;
  r.hazard=null;r.blast={x:h.x,y:h.y,left:.32};
  if(BZ.dist(p,h)>1.23)return 'evade';
- const damage=w.hard?31+3*w.hard.risk:26,absorb=Math.min(loot.shield,damage);
- loot.shield-=absorb;p.hp-=damage-absorb;return 'hurt'
+ const damage=w.hard?31+3*w.hard.risk:26;
+ if(inventory())inventory().damage(p,loot,damage);else{const absorb=Math.min(loot.shield,damage);loot.shield-=absorb;p.hp-=damage-absorb}return 'hurt'
 }
 function take(w,p,loot,level,q,choice){
  if(!q||!w.items.includes(q)||q.type==='relay'||nearest(w,p,level)!==q)return false;
@@ -114,6 +115,32 @@ function take(w,p,loot,level,q,choice){
  if(w.gold===q){w.gold=null;w.relay.phase='claimed';if(w.hard)w.hard.relayClaim=true}
  return m
 }
+// A find remains in the expedition until emptied; the extra can only be used once.
+function selected(w,p,loot,level,q,choice,amounts){
+ const I=inventory();
+ if(!q||!w.items.includes(q)||q.type==='relay'||nearest(w,p,level)!==q)return {error:'Fund nicht erreichbar'};
+ if(!['use','scrap','take'].includes(choice))return {error:'Ungültige Auswahl'};
+ if(choice!=='take'&&q.modUsed)return {error:'Extra bereits verwendet'};
+ const picked={};for(const k of ['metal','food','cell']){
+  const n=amounts[k]||0;if(!Number.isSafeInteger(n)||n<0||n>(q[k]||0))return {error:'Ungültige Menge'};picked[k]=n
+ }
+ const gain={...picked,metal:picked.metal+(choice==='scrap'?q.scrap:0)};
+ if(!Object.values(gain).some(Boolean)&&choice==='take')return {error:'Wähle zuerst Vorräte'};
+ if(!I.canAdd(loot,gain,w.inventory))return {error:'Rucksack voll · Weniger auswählen'};
+ for(const k of ['metal','food','cell']){loot[k]=(loot[k]||0)+gain[k];q[k]-=picked[k]}
+ if(choice==='use'){
+  if(q.mod==='shield')loot.shield+=20;
+  if(q.mod==='ammo')loot.ammo+=6;
+  if(q.mod==='speed')loot.speed+=10;
+  if(q.mod==='kit')p.hp=Math.min(100+BZ.armor(level),p.hp+35)
+ }
+ if(choice!=='take')q.modUsed=true;
+ if(w.hard)hardship().mark(w,q);
+ if(q.modUsed&&!q.metal&&!q.food&&!q.cell){
+  w.items.splice(w.items.indexOf(q),1);if(w.gold===q){w.gold=null;w.relay.phase='claimed';if(w.hard)w.hard.relayClaim=true}
+ }
+ return {gain,mod:choice==='use'?q.mod:null}
+}
 function marker(w,p,loot){
  if(w.gold)return w.gold;
  if(w.relay.phase==='claimed')return null;
@@ -122,6 +149,6 @@ function marker(w,p,loot){
  const points=packs.length?packs:w.enemies.filter(e=>e.hp>0);
  return points.reduce((a,b)=>!a||BZ.dist(p,b)<BZ.dist(p,a)?b:a,null)
 }
-const api={ranks,colors,gear,fill,prepare,drop,nearest,activate,charge,pulse,take,marker};
+const api={ranks,colors,gear,fill,prepare,drop,nearest,activate,charge,pulse,take,selected,marker};
 if(typeof module!=='undefined')module.exports=api;else root.Supply=api
 })(globalThis);

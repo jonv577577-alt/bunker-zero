@@ -1,6 +1,7 @@
 'use strict';
 (function(root){
  const BZ=root.BZ||require('./core'),P=root.Progress||require('./progression'),Landscape=root.Landscape||require('./landscape');
+const inventory=()=>root.Inventory||(typeof require==='function'?require('./inventory'):null);
 const hardship=()=>root.Hardship||(typeof require==='function'?require('./hardship'):null);
  const nodeInfo={fiber:{label:'Faserpflanze',color:'#83dfa3',sprite:0,time:1.1},parts:{label:'Schrottlager',color:'#ffbd71',sprite:1,time:1.3},data:{label:'Datenterminal',color:'#7adfff',sprite:2,time:1.8},ammo:{label:'Energievorrat',color:'#deb5ff',sprite:3,time:1.2}};
  const d=BZ.dist;
@@ -89,6 +90,8 @@ const hardship=()=>root.Hardship||(typeof require==='function'?require('./hardsh
   if(n.nodeType==='contract'){
    // Deduct only once, upon completion; losing position never consumes supplies.
    if(n.cost&&!Object.entries(n.cost).every(([k,v])=>(loot[k]||0)>=v))return {message:'Rohstoffe fehlen'};
+   const reward=Object.fromEntries(Object.entries(P.regions[w.region].reward).map(([k,v])=>[k,w.hard?.repeatContract?Math.max(1,Math.floor(v*.55)):v]));
+   if(w.contract.index===w.contract.steps.length-1&&w.inventory&&!inventory().canAdd(loot,reward,w.inventory,n.cost||{}))return {message:'Rucksack voll · Platz für Auftragsbelohnung schaffen'};
    for(const [k,v] of Object.entries(n.cost||{}))loot[k]-=v;
    n.done=true;w.contract.index++;
    if(w.contract.index===w.contract.steps.length){
@@ -97,6 +100,8 @@ const hardship=()=>root.Hardship||(typeof require==='function'?require('./hardsh
    }
    return {message:n.name+' erledigt · Nächster Standort markiert',complete:true}
   }
+  if(n.nodeType!=='ammo'&&w.inventory&&!inventory().canAdd(loot,{[n.nodeType]:n.amount},w.inventory))return {message:'Rucksack voll · Vorräte verwerfen oder sichern'};
+  if(n.nodeType==='ammo'&&w.inventory&&Object.values(guns||{}).every(g=>!Number.isFinite(g.reserve)||g.reserve>=hardship().reserveCap(g))&&!inventory().canAdd(loot,{parts:1},w.inventory))return {message:'Rucksack und Munitionsreserve voll'};
   n.gathered=true;if(w.hard)hardship().mark(w,n);
   if(n.nodeType==='ammo'){
    let count=0;for(const g of Object.values(guns||{}))if(Number.isFinite(g.reserve)){const n0=g.reserve;g.reserve=w.hard?Math.min(hardship().reserveCap(g),g.reserve+n.amount):g.reserve+n.amount;if(g.reserve>n0)count++}
